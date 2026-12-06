@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>115年讀經會考查詢｜大學（經一章～傳十章）</title>
+  <title>115年讀經會考查詢系統｜全科目錄與經文檢索</title>
   <style>
     :root {
       --bg: #FAF8F3;
@@ -15,6 +15,8 @@
       --primary-light: #E6F0F3;
       --border: #D8D2C5;
       --highlight: #FFF176;
+      --disabled-bg: #EFECE6;
+      --disabled-text: #7A756D;
       --font-size: 24px;
     }
 
@@ -28,6 +30,8 @@
       --primary-light: #243846;
       --border: #444444;
       --highlight: #9E6B00;
+      --disabled-bg: #2C2C2C;
+      --disabled-text: #888888;
     }
 
     * { box-sizing: border-box; }
@@ -43,7 +47,7 @@
     }
 
     .container {
-      max-width: 960px;
+      max-width: 1020px;
       margin: 0 auto;
       padding: 20px 16px 60px;
     }
@@ -66,41 +70,25 @@
 
     h1 {
       margin: 0;
-      font-size: 28px;
+      font-size: 26px;
       font-weight: 800;
     }
 
     .subtitle {
       color: var(--muted);
-      font-size: 16px;
+      font-size: 15px;
       margin-top: 4px;
     }
 
-    .action-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .link-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--primary);
-      color: #FFFFFF;
-      text-decoration: none;
+    .sync-badge {
+      display: inline-block;
+      font-size: 13px;
       font-weight: 700;
-      font-size: 16px;
-      padding: 10px 16px;
-      border-radius: 10px;
-    }
-
-    .link-btn.shengxun {
-      background: var(--secondary);
-    }
-
-    body.high-contrast .link-btn {
-      color: #121212;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary);
+      margin-top: 6px;
     }
 
     .toolbar {
@@ -128,6 +116,68 @@
       border-color: var(--primary);
     }
 
+    /* 分類篩選與科目選擇區 */
+    .filter-panel {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+
+    .category-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .cat-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cat-btn.active {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+
+    body.high-contrast .cat-btn.active {
+      color: #121212;
+    }
+
+    .subject-selector-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .subject-selector-row label {
+      font-weight: 800;
+      font-size: 17px;
+    }
+
+    .subject-select {
+      flex: 1;
+      min-width: 240px;
+      font-size: 18px;
+      font-weight: 700;
+      padding: 10px 12px;
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    /* 搜尋框 */
     .search-box {
       display: flex;
       gap: 8px;
@@ -144,11 +194,73 @@
       color: var(--text);
     }
 
+    /* 單科標題與外部連結卡片 */
+    .subject-header-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .subject-title-group h2 {
+      margin: 0;
+      font-size: 25px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .subject-meta {
+      font-size: 15px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .action-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 16px;
+      padding: 10px 16px;
+      border-radius: 10px;
+    }
+
+    .link-btn.shengxun {
+      background: var(--secondary);
+    }
+
+    .link-btn.disabled {
+      background: var(--disabled-bg);
+      color: var(--disabled-text);
+      pointer-events: none;
+      border: 1px dashed var(--border);
+    }
+
+    body.high-contrast .link-btn:not(.disabled) {
+      color: #121212;
+    }
+
+    /* 章節導覽 */
     .chapter-nav {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .chapter-btn {
@@ -172,6 +284,7 @@
       color: #121212;
     }
 
+    /* 經文主體區 */
     .content-card {
       background: var(--surface);
       border: 2px solid var(--border);
@@ -181,7 +294,7 @@
     }
 
     .chapter-heading {
-      font-size: calc(var(--font-size) * 1.12);
+      font-size: calc(var(--font-size) * 1.1);
       font-weight: 800;
       margin: 0 0 18px;
       padding-bottom: 10px;
@@ -194,6 +307,12 @@
       letter-spacing: 0.03em;
     }
 
+    .empty-notice {
+      font-size: 19px;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
     mark {
       background: var(--highlight);
       color: inherit;
@@ -202,7 +321,7 @@
     }
 
     .search-results {
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .result-item {
@@ -226,16 +345,9 @@
     <header>
       <div class="header-top">
         <div>
-          <h1>大學（經一章～傳十章）</h1>
-          <div class="subtitle">115年讀經會考查詢｜支援章節跳轉、關鍵字搜尋、注音 PDF 與聖訓對照</div>
-        </div>
-        <div class="action-links">
-          <a id="pdfLink" class="link-btn" href="https://drive.google.com/file/d/1a8ss3UgRuJHdpn2D-iKQCsqgnOQEHeB7/view" target="_blank" rel="noopener noreferrer">
-            開啟本科注音 PDF ↗
-          </a>
-          <a id="shengxunLink" class="link-btn shengxun" href="https://drive.google.com/file/d/1Fi_BwNZ7c9ZYs9Viv1iuZgjM9btFlO90/view" target="_blank" rel="noopener noreferrer">
-            學習聖訓 ↗
-          </a>
+          <h1>115年讀經會考查詢系統</h1>
+          <div class="subtitle">依讀經護照順序編排｜支援全科切換、注音 PDF 開啟、聖訓對照與經文檢索</div>
+          <div id="syncStatus" class="sync-badge">資料載入中…</div>
         </div>
       </div>
       <div class="toolbar">
@@ -245,12 +357,22 @@
       </div>
     </header>
 
+    <section class="filter-panel">
+      <div id="categoryTabs" class="category-tabs"></div>
+      <div class="subject-selector-row">
+        <label for="subjectSelect">選擇科目：</label>
+        <select id="subjectSelect" class="subject-select"></select>
+      </div>
+    </section>
+
     <div class="search-box">
-      <input id="searchInput" type="text" placeholder="輸入關鍵字或句子搜尋（例如：明德、格物、慎其獨、絜矩）" />
+      <input id="searchInput" type="text" placeholder="搜尋經文關鍵字或科名（例如：明德、格物、慎其獨、大學、彌勒）" />
       <button id="clearSearch" class="tool-btn" type="button">清除</button>
     </div>
 
     <div id="searchResults" class="search-results"></div>
+
+    <section id="subjectHeaderCard" class="subject-header-card"></section>
 
     <nav id="chapterNav" class="chapter-nav" aria-label="章節選單"></nav>
 
@@ -258,13 +380,13 @@
   </div>
 
   <script>
-    const DAXUE_DATA = {
-      title: "大學",
-      pdfUrl: "https://drive.google.com/file/d/1a8ss3UgRuJHdpn2D-iKQCsqgnOQEHeB7/view",
-      shengxunUrl: "https://drive.google.com/file/d/1Fi_BwNZ7c9ZYs9Viv1iuZgjM9btFlO90/view",
-      chapters: [
+    // 已填入妳的 Google 試算表「科目清單」CSV 發布網址
+    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTRa33xik-Y2mXsyos38hVt-UZmZ0taSlyaTO7sxynFmndqPZD76NRdfrtiuHgHpFQkMzrDsceY_yw/pub?gid=0&single=true&output=csv";
+
+    // 內建經文資料庫（可持續擴充各科經文，key 對應試算表中的「科目代號」）
+    const TEXT_DATABASE = {
+      "daxue": [
         {
-          id: "ch-0",
           label: "經一章",
           name: "大學之道",
           paragraphs: [
@@ -274,7 +396,6 @@
           ]
         },
         {
-          id: "ch-1",
           label: "傳一章",
           name: "釋明明德",
           paragraphs: [
@@ -282,7 +403,6 @@
           ]
         },
         {
-          id: "ch-2",
           label: "傳二章",
           name: "釋新民",
           paragraphs: [
@@ -290,7 +410,6 @@
           ]
         },
         {
-          id: "ch-3",
           label: "傳三章",
           name: "釋止於至善",
           paragraphs: [
@@ -300,7 +419,6 @@
           ]
         },
         {
-          id: "ch-4",
           label: "傳四章",
           name: "釋本末",
           paragraphs: [
@@ -308,7 +426,6 @@
           ]
         },
         {
-          id: "ch-5",
           label: "傳五章",
           name: "釋格物致知",
           paragraphs: [
@@ -326,7 +443,6 @@
           ]
         },
         {
-          id: "ch-6",
           label: "傳六章",
           name: "釋誠意",
           paragraphs: [
@@ -334,7 +450,6 @@
           ]
         },
         {
-          id: "ch-7",
           label: "傳七章",
           name: "釋正心修身",
           paragraphs: [
@@ -342,7 +457,6 @@
           ]
         },
         {
-          id: "ch-8",
           label: "傳八章",
           name: "釋修身齊家",
           paragraphs: [
@@ -350,7 +464,6 @@
           ]
         },
         {
-          id: "ch-9",
           label: "傳九章",
           name: "釋齊家治國",
           paragraphs: [
@@ -360,7 +473,6 @@
           ]
         },
         {
-          id: "ch-10",
           label: "傳十章",
           name: "釋治國平天下",
           paragraphs: [
@@ -374,6 +486,169 @@
       ]
     };
 
+    // 備援清單（當網路離線時使用）
+    const FALLBACK_SUBJECTS = [
+      { no: "01", id: "dao-zongzhi", title: "道之宗旨", category: "道場規禮", pdfUrl: "", shengxunUrl: "", status: "待整理" },
+      { no: "02", id: "yiguandao-zongzhi", title: "一貫道宗旨", category: "道場規禮", pdfUrl: "", shengxunUrl: "", status: "待整理" },
+      { no: "06", id: "mile-jiuku", title: "彌勒救苦真經", category: "道場規禮", pdfUrl: "https://drive.google.com/file/d/1N7zJ10f3U4nX8Z2b9Q8sP_023-24/view", shengxunUrl: "", status: "已完成PDF" },
+      { no: "16", id: "daxue", title: "大學(經一章~傳十章)", category: "儒家經典", pdfUrl: "https://drive.google.com/file/d/1vrncerrsFCO7eTjUAcSIkfUhGU_k043B/view?usp=drive_link", shengxunUrl: "https://drive.google.com/file/d/1Fi_BwNZ7c9ZYs9Viv1iuZgjM9btFlO90/view", status: "已完成PDF" }
+    ];
+
+    let allSubjects = [];
+    let currentCategory = "全部";
+    let currentSubjectId = "daxue";
+    let currentChapterIndex = 0;
+    let currentFontSize = 24;
+    let currentKeyword = "";
+
+    // 簡易 CSV 解析器（支援引號內含逗號）
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (ch === '"') {
+          if (inQuotes && next === '"') {
+            cell += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === "," && !inQuotes) {
+          row.push(cell.trim());
+          cell = "";
+        } else if ((ch === "\n" || (ch === "\r" && next === "\n")) && !inQuotes) {
+          if (ch === "\r") i++;
+          row.push(cell.trim());
+          rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += ch;
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell.trim());
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    async function loadSubjects() {
+      const syncStatusEl = document.getElementById("syncStatus");
+
+      try {
+        const separator = SHEET_CSV_URL.includes("?") ? "&" : "?";
+        const res = await fetch(`${SHEET_CSV_URL}${separator}_t=${Date.now()}`);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const csvText = await res.text();
+        const rows = parseCSV(csvText);
+
+        // 自動尋找包含「科目名稱」的表頭列
+        const headerRowIdx = rows.findIndex(r => r.includes("科目名稱"));
+        if (headerRowIdx === -1) throw new Error("找不到科目清單表頭");
+
+        const headers = rows[headerRowIdx];
+        const colIdx = {
+          no: headers.indexOf("編號"),
+          id: headers.indexOf("科目代號"),
+          title: headers.indexOf("科目名稱"),
+          category: headers.indexOf("分類"),
+          pdfUrl: headers.indexOf("注音PDF連結"),
+          shengxunUrl: headers.indexOf("學習聖訓連結"),
+          status: headers.indexOf("完成狀態")
+        };
+
+        const parsed = [];
+        for (let i = headerRowIdx + 1; i < rows.length; i++) {
+          const r = rows[i];
+          const title = r[colIdx.title] || "";
+          if (!title) continue;
+
+          parsed.push({
+            no: (r[colIdx.no] || String(parsed.length + 1).padStart(2, "0")).padStart(2, "0"),
+            id: r[colIdx.id] || `sub-${i}`,
+            title,
+            category: r[colIdx.category] || "其他",
+            pdfUrl: r[colIdx.pdfUrl] || "",
+            shengxunUrl: r[colIdx.shengxunUrl] || "",
+            status: r[colIdx.status] || "待整理"
+          });
+        }
+
+        if (parsed.length === 0) throw new Error("試算表無有效科目資料");
+
+        allSubjects = parsed;
+        const pdfReadyCount = allSubjects.filter(s => s.pdfUrl).length;
+        syncStatusEl.textContent = `已同步 Google 試算表｜共 ${allSubjects.length} 科（已上傳注音 PDF：${pdfReadyCount} 科）`;
+      } catch (err) {
+        console.warn("讀取試算表 CSV 失敗，切換為內建備援資料：", err);
+        allSubjects = FALLBACK_SUBJECTS;
+        syncStatusEl.textContent = "目前離線或讀取逾時，暫時顯示內建資料";
+      }
+
+      initUI();
+    }
+
+    function initUI() {
+      if (!allSubjects.some(s => s.id === currentSubjectId)) {
+        const daxueSub = allSubjects.find(s => s.title.includes("大學"));
+        currentSubjectId = daxueSub ? daxueSub.id : allSubjects[0].id;
+      }
+      renderCategoryTabs();
+      renderSubjectSelect();
+      renderCurrentSubject();
+    }
+
+    function renderCategoryTabs() {
+      const tabsEl = document.getElementById("categoryTabs");
+      const categories = ["全部", ...new Set(allSubjects.map(s => s.category))];
+      tabsEl.innerHTML = "";
+
+      categories.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cat-btn" + (cat === currentCategory ? " active" : "");
+        btn.textContent = cat;
+        btn.addEventListener("click", () => {
+          currentCategory = cat;
+          renderCategoryTabs();
+          renderSubjectSelect();
+        });
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    function renderSubjectSelect() {
+      const selectEl = document.getElementById("subjectSelect");
+      const filtered = currentCategory === "全部"
+        ? allSubjects
+        : allSubjects.filter(s => s.category === currentCategory);
+
+      selectEl.innerHTML = "";
+      filtered.forEach(sub => {
+        const opt = document.createElement("option");
+        opt.value = sub.id;
+        const badge = sub.pdfUrl ? " [PDF已就緒]" : "";
+        opt.textContent = `${sub.no}. ${sub.title}${badge}`;
+        selectEl.appendChild(opt);
+      });
+
+      if (filtered.some(s => s.id === currentSubjectId)) {
+        selectEl.value = currentSubjectId;
+      } else if (filtered.length > 0) {
+        currentSubjectId = filtered[0].id;
+        currentChapterIndex = 0;
+        selectEl.value = currentSubjectId;
+        renderCurrentSubject();
+      }
+    }
+
     function highlightText(text, keyword) {
       if (!keyword) return text;
       const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -381,106 +656,161 @@
       return text.replace(regex, "<mark>$1</mark>");
     }
 
-    let currentChapterIndex = 0;
-    let currentFontSize = 24;
-    let currentKeyword = "";
+    function renderCurrentSubject() {
+      const sub = allSubjects.find(s => s.id === currentSubjectId) || allSubjects[0];
+      if (!sub) return;
 
-    const chapterNavEl = document.getElementById("chapterNav");
-    const chapterContentEl = document.getElementById("chapterContent");
-    const searchInputEl = document.getElementById("searchInput");
-    const searchResultsEl = document.getElementById("searchResults");
-    const pdfLinkEl = document.getElementById("pdfLink");
-    const shengxunLinkEl = document.getElementById("shengxunLink");
+      const headerCardEl = document.getElementById("subjectHeaderCard");
+      const pdfBtnHtml = sub.pdfUrl
+        ? `<a class="link-btn" href="${sub.pdfUrl}" target="_blank" rel="noopener noreferrer">開啟本科注音 PDF ↗</a>`
+        : `<span class="link-btn disabled">注音 PDF 整理中</span>`;
 
-    pdfLinkEl.href = DAXUE_DATA.pdfUrl;
-    shengxunLinkEl.href = DAXUE_DATA.shengxunUrl;
+      const shengxunBtnHtml = sub.shengxunUrl
+        ? `<a class="link-btn shengxun" href="${sub.shengxunUrl}" target="_blank" rel="noopener noreferrer">學習聖訓 ↗</a>`
+        : "";
 
-    function renderChapterNav() {
+      headerCardEl.innerHTML = `
+        <div class="subject-title-group">
+          <h2>${sub.no}. ${sub.title}</h2>
+          <div class="subject-meta">分類：${sub.category} ｜ 狀態：${sub.status}</div>
+        </div>
+        <div class="action-links">
+          ${pdfBtnHtml}
+          ${shengxunBtnHtml}
+        </div>
+      `;
+
+      const chapters = TEXT_DATABASE[sub.id];
+      const chapterNavEl = document.getElementById("chapterNav");
+      const chapterContentEl = document.getElementById("chapterContent");
+
+      if (!chapters || chapters.length === 0) {
+        chapterNavEl.innerHTML = "";
+        chapterContentEl.innerHTML = `
+          <div class="empty-notice">
+            <strong>【${sub.title}】</strong>目前尚未匯入網頁純文字經文。<br/>
+            ${sub.pdfUrl ? "您可以直接點擊上方「<strong>開啟本科注音 PDF ↗</strong>」閱讀完整注音版教材。" : "此科注音 PDF 與經文正在陸續整理上傳中。"}
+          </div>
+        `;
+        return;
+      }
+
+      if (currentChapterIndex >= chapters.length) {
+        currentChapterIndex = 0;
+      }
+
       chapterNavEl.innerHTML = "";
-      DAXUE_DATA.chapters.forEach((ch, idx) => {
+      chapters.forEach((ch, idx) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "chapter-btn" + (idx === currentChapterIndex ? " active" : "");
         btn.textContent = `${ch.label}・${ch.name}`;
         btn.addEventListener("click", () => {
           currentChapterIndex = idx;
-          renderChapterNav();
-          renderChapterContent();
+          renderCurrentSubject();
         });
         chapterNavEl.appendChild(btn);
       });
-    }
 
-    function renderChapterContent() {
-      const ch = DAXUE_DATA.chapters[currentChapterIndex];
+      const ch = chapters[currentChapterIndex];
       const parasHtml = ch.paragraphs
         .map(p => `<p class="para">${highlightText(p, currentKeyword)}</p>`)
         .join("");
 
       chapterContentEl.innerHTML = `
-        <h2 class="chapter-heading">${ch.label} ${ch.name}</h2>
+        <h3 class="chapter-heading">${ch.label} ${ch.name}</h3>
         ${parasHtml}
       `;
     }
 
     function renderSearchResults() {
+      const resultsEl = document.getElementById("searchResults");
       const kw = currentKeyword.trim();
       if (!kw) {
-        searchResultsEl.innerHTML = "";
+        resultsEl.innerHTML = "";
         return;
       }
 
-      const matches = [];
-      DAXUE_DATA.chapters.forEach((ch, chIdx) => {
-        ch.paragraphs.forEach((p, pIdx) => {
-          if (p.includes(kw)) {
-            matches.push({ chIdx, chLabel: ch.label, chName: ch.name, pIdx, text: p });
-          }
+      const subjectMatches = allSubjects.filter(s => s.title.includes(kw) || s.no.includes(kw));
+      const textMatches = [];
+
+      Object.entries(TEXT_DATABASE).forEach(([subId, chapters]) => {
+        const sub = allSubjects.find(s => s.id === subId);
+        if (!sub) return;
+        chapters.forEach((ch, chIdx) => {
+          ch.paragraphs.forEach(p => {
+            if (p.includes(kw)) {
+              textMatches.push({ subId, subNo: sub.no, subTitle: sub.title, chIdx, chLabel: ch.label, chName: ch.name, text: p });
+            }
+          });
         });
       });
 
-      if (matches.length === 0) {
-        searchResultsEl.innerHTML = `<div class="result-item">找不到包含「${kw}」的段落</div>`;
+      if (subjectMatches.length === 0 && textMatches.length === 0) {
+        resultsEl.innerHTML = `<div class="result-item">找不到包含「${kw}」的科目或經文段落</div>`;
         return;
       }
 
-      searchResultsEl.innerHTML = `
-        <div style="font-weight:700;margin-bottom:8px;">找到 ${matches.length} 處符合「${kw}」（點選可直接跳轉章節）：</div>
-        ${matches.map(m => {
+      let html = "";
+      if (subjectMatches.length > 0) {
+        html += `<div style="font-weight:700;margin-bottom:6px;">符合的科目（${subjectMatches.length} 科）：</div>`;
+        html += subjectMatches.map(s => `
+          <div class="result-item" data-sub="${s.id}" data-ch="0">
+            <div class="result-title">${s.no}. ${s.title}（${s.category}）</div>
+            <div>${s.pdfUrl ? "✓ 已提供注音 PDF 連結" : "注音 PDF 整理中"}</div>
+          </div>
+        `).join("");
+      }
+
+      if (textMatches.length > 0) {
+        html += `<div style="font-weight:700;margin:10px 0 6px;">符合的經文段落（${textMatches.length} 處）：</div>`;
+        html += textMatches.map(m => {
           const pos = m.text.indexOf(kw);
           const start = Math.max(0, pos - 12);
           const end = Math.min(m.text.length, pos + kw.length + 18);
           const snippet = (start > 0 ? "…" : "") + m.text.slice(start, end) + (end < m.text.length ? "…" : "");
           return `
-            <div class="result-item" data-ch="${m.chIdx}">
-              <div class="result-title">${m.chLabel}・${m.chName}</div>
+            <div class="result-item" data-sub="${m.subId}" data-ch="${m.chIdx}">
+              <div class="result-title">${m.subNo}. ${m.subTitle}｜${m.chLabel}・${m.chName}</div>
               <div>${snippet.replace(kw, `<mark>${kw}</mark>`)}</div>
             </div>
           `;
-        }).join("")}
-      `;
+        }).join("");
+      }
 
-      searchResultsEl.querySelectorAll(".result-item[data-ch]").forEach(item => {
+      resultsEl.innerHTML = html;
+
+      resultsEl.querySelectorAll(".result-item[data-sub]").forEach(item => {
         item.addEventListener("click", () => {
-          currentChapterIndex = Number(item.dataset.ch);
-          renderChapterNav();
-          renderChapterContent();
-          chapterContentEl.scrollIntoView({ behavior: "smooth" });
+          currentCategory = "全部";
+          currentSubjectId = item.dataset.sub;
+          currentChapterIndex = Number(item.dataset.ch || 0);
+          renderCategoryTabs();
+          renderSubjectSelect();
+          renderCurrentSubject();
+          document.getElementById("subjectHeaderCard").scrollIntoView({ behavior: "smooth" });
         });
       });
     }
 
+    document.getElementById("subjectSelect").addEventListener("change", (e) => {
+      currentSubjectId = e.target.value;
+      currentChapterIndex = 0;
+      renderCurrentSubject();
+    });
+
+    const searchInputEl = document.getElementById("searchInput");
     searchInputEl.addEventListener("input", (e) => {
       currentKeyword = e.target.value;
       renderSearchResults();
-      renderChapterContent();
+      renderCurrentSubject();
     });
 
     document.getElementById("clearSearch").addEventListener("click", () => {
       searchInputEl.value = "";
       currentKeyword = "";
       renderSearchResults();
-      renderChapterContent();
+      renderCurrentSubject();
     });
 
     document.getElementById("fontSmaller").addEventListener("click", () => {
@@ -499,8 +829,7 @@
       toggleContrastBtn.classList.toggle("active", isHigh);
     });
 
-    renderChapterNav();
-    renderChapterContent();
+    loadSubjects();
   </script>
 </body>
 </html>
