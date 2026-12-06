@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>115年讀經會考查詢系統｜全科目錄與經文檢索</title>
+  <title>讀經會考查詢系統｜全科目錄與經文檢索</title>
   <style>
     :root {
       --bg: #FAF8F3;
@@ -345,7 +345,7 @@
     <header>
       <div class="header-top">
         <div>
-          <h1>115年讀經會考查詢系統</h1>
+          <h1>讀經會考查詢系統</h1>
           <div class="subtitle">依讀經護照順序編排｜支援全科切換、注音 PDF 開啟、聖訓對照與經文檢索</div>
           <div id="syncStatus" class="sync-badge">資料載入中…</div>
         </div>
@@ -380,7 +380,7 @@
   </div>
 
   <script>
-    // 已填入妳的 Google 試算表「科目清單」CSV 發布網址
+    // Google 試算表「科目清單」CSV 發布網址
     const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTRa33xik-Y2mXsyos38hVt-UZmZ0taSlyaTO7sxynFmndqPZD76NRdfrtiuHgHpFQkMzrDsceY_yw/pub?gid=0&single=true&output=csv";
 
     // 內建經文資料庫（可持續擴充各科經文，key 對應試算表中的「科目代號」）
@@ -488,10 +488,10 @@
 
     // 備援清單（當網路離線時使用）
     const FALLBACK_SUBJECTS = [
-      { no: "01", id: "dao-zongzhi", title: "道之宗旨", category: "道場規禮", pdfUrl: "", shengxunUrl: "", status: "待整理" },
-      { no: "02", id: "yiguandao-zongzhi", title: "一貫道宗旨", category: "道場規禮", pdfUrl: "", shengxunUrl: "", status: "待整理" },
-      { no: "06", id: "mile-jiuku", title: "彌勒救苦真經", category: "道場規禮", pdfUrl: "https://drive.google.com/file/d/1N7zJ10f3U4nX8Z2b9Q8sP_023-24/view", shengxunUrl: "", status: "已完成PDF" },
-      { no: "16", id: "daxue", title: "大學(經一章~傳十章)", category: "儒家經典", pdfUrl: "https://drive.google.com/file/d/1vrncerrsFCO7eTjUAcSIkfUhGU_k043B/view?usp=drive_link", shengxunUrl: "https://drive.google.com/file/d/1Fi_BwNZ7c9ZYs9Viv1iuZgjM9btFlO90/view", status: "已完成PDF" }
+      { no: "01", id: "dao-zongzhi", title: "道之宗旨", category: "五部經典", pdfUrl: "", shengxunUrl: "", status: "待整理" },
+      { no: "02", id: "yiguandao-zongzhi", title: "一貫道宗旨", category: "五部經典", pdfUrl: "", shengxunUrl: "", status: "待整理" },
+      { no: "06", id: "mile-jiuku", title: "彌勒救苦真經", category: "五部經典", pdfUrl: "https://drive.google.com/file/d/1N7zJ10f3U4nX8Z2b9Q8sP_023-24/view", shengxunUrl: "", status: "已完成PDF" },
+      { no: "16", id: "daxue", title: "大學(經一章~傳十章)", category: "儒家經典", pdfUrl: "https://drive.google.com/file/d/1vrncerrsFCO7eTjUAcSIkfUhGU_k043B/view?usp=sharing", shengxunUrl: "https://drive.google.com/file/d/1Fi_BwNZ7c9ZYs9Viv1iuZgjM9btFlO90/view", status: "已完成PDF" }
     ];
 
     let allSubjects = [];
