@@ -162,14 +162,6 @@
     }
     .para:last-child { margin-bottom: 0; }
     .muted { color: var(--muted); font-size: 15px; }
-    .fallback-frame {
-      width: 100%;
-      min-height: 380px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--surface);
-      margin-top: 10px;
-    }
   </style>
 </head>
 <body>
@@ -279,35 +271,19 @@
         .filter(x => x.title && !x.title.includes("科目名稱"));
     }
 
-    function extractJsonFromHtml(htmlText) {
-      const doc = new DOMParser().parseFromString(htmlText, "text/html");
-      const rawText = (doc.body && doc.body.innerText ? doc.body.innerText : "").trim();
-      const startObj = rawText.indexOf("{");
-      const startArr = rawText.indexOf("[");
-      const start = startObj === -1 ? startArr : (startArr === -1 ? startObj : Math.min(startObj, startArr));
-      if (start < 0) return null;
-      const candidate = rawText.slice(start).trim();
-      try {
-        return JSON.parse(candidate);
-      } catch (_) {
-        const lastBrace = Math.max(candidate.lastIndexOf("}"), candidate.lastIndexOf("]"));
-        if (lastBrace > 0) {
-          try {
-            return JSON.parse(candidate.slice(0, lastBrace + 1));
-          } catch (_) {}
-        }
-      }
-      return null;
-    }
-
     async function loadJson(item) {
       const key = `${item.code}|${item.jsonUrl}`;
       if (state.cache.has(key)) return state.cache.get(key);
 
+      const num = String(Number(item.code || ""));
+      const pad = num.padStart(2, "0");
       const localCandidates = [
-        `./data/${Number(item.code)}.json`,
+        `./data/${pad}.json`,
+        `./data/${num}.json`,
         `./data/${item.code}.json`,
-        `./${Number(item.code)}.json`
+        `./${pad}.json`,
+        `./${num}.json`,
+        `./${item.code}.json`
       ];
       for (const u of localCandidates) {
         try {
@@ -327,8 +303,7 @@
       const urls = id
         ? [
             `https://drive.usercontent.google.com/download?id=${id}&export=download`,
-            `https://drive.google.com/uc?export=download&id=${id}`,
-            `https://drive.google.com/file/d/${id}/preview`
+            `https://drive.google.com/uc?export=download&id=${id}`
           ]
         : [item.jsonUrl];
 
@@ -341,11 +316,6 @@
             const j = JSON.parse(t);
             state.cache.set(key, j);
             return j;
-          }
-          const parsedFromHtml = extractJsonFromHtml(t);
-          if (parsedFromHtml) {
-            state.cache.set(key, parsedFromHtml);
-            return parsedFromHtml;
           }
         } catch (_) {}
       }
@@ -421,11 +391,8 @@
         }).join("");
       } else {
         const ps = obj ? getParas(obj) : [];
-        const driveId = getDriveId(item.jsonUrl);
         if (ps.length) {
           body = `<section class="sec">${ps.map(p => `<p class="para">${p}</p>`).join("")}</section>`;
-        } else if (driveId) {
-          body = `<section class="sec"><p class="muted">經文內容：</p><iframe class="fallback-frame" src="https://drive.google.com/file/d/${driveId}/preview"></iframe></section>`;
         } else {
           body = `<section class="sec"><p class="muted">此科目目前尚無可顯示的經文內文，正在整理中。</p></section>`;
         }
