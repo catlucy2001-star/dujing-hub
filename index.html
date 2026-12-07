@@ -155,6 +155,13 @@
     .para { margin: 0 0 14px; letter-spacing: 0.04em; }
     .para:last-child { margin-bottom: 0; }
     .muted { color: var(--muted); font-size: 15px; }
+    .json-frame {
+      width: 100%;
+      min-height: 420px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
   </style>
 </head>
 <body>
@@ -264,18 +271,38 @@
         .filter(x => x.title && !x.title.includes("科目名稱"));
     }
 
-    async function loadJson(url) {
-      if (!url) return null;
-      if (state.cache.has(url)) return state.cache.get(url);
-      const id = getDriveId(url);
+    async function loadJson(item) {
+      const key = `${item.code}|${item.jsonUrl}`;
+      if (state.cache.has(key)) return state.cache.get(key);
+
+      const localCandidates = [
+        `./data/${Number(item.code)}.json`,
+        `./data/${item.code}.json`,
+        `./${Number(item.code)}.json`
+      ];
+      for (const u of localCandidates) {
+        try {
+          const r = await fetch(u);
+          if (!r.ok) continue;
+          const t = (await r.text()).trim();
+          if (t.startsWith("{") || t.startsWith("[")) {
+            const j = JSON.parse(t);
+            state.cache.set(key, j);
+            return j;
+          }
+        } catch (_) {}
+      }
+
+      if (!item.jsonUrl) return null;
+      const id = getDriveId(item.jsonUrl);
       const urls = id
         ? [
-            `https://drive.google.com/uc?export=download&id=${id}`,
-            `https://docs.google.com/uc?export=download&id=${id}`,
             `https://drive.usercontent.google.com/download?id=${id}&export=download`,
-            url
+            `https://drive.google.com/uc?export=download&id=${id}`,
+            item.jsonUrl
           ]
-        : [url];
+        : [item.jsonUrl];
+
       for (const u of urls) {
         try {
           const r = await fetch(u);
@@ -283,7 +310,7 @@
           const t = (await r.text()).trim();
           if (t.startsWith("{") || t.startsWith("[")) {
             const j = JSON.parse(t);
-            state.cache.set(url, j);
+            state.cache.set(key, j);
             return j;
           }
         } catch (_) {}
@@ -343,7 +370,7 @@
       const pdfChip = chip("注音PDF連結", item.pdfUrl, "連結完成中");
       const lessonChip = chip("學習聖訓連結", item.lessonUrl, "整理中");
 
-      const raw = await loadJson(item.jsonUrl);
+      const raw = await loadJson(item);
       const obj = pickMatchedSubject(raw, item);
 
       const sections = obj
@@ -360,12 +387,13 @@
         }).join("");
       } else {
         const ps = obj ? getParas(obj) : [];
+        const driveId = getDriveId(item.jsonUrl);
         if (ps.length) {
           body = `<section class="sec">${ps.map(p => `<p class="para">${p}</p>`).join("")}</section>`;
-        } else if (!item.jsonUrl && item.jsonRaw) {
-          body = `<section class="sec"><p class="muted">D 欄目前填寫的是「${item.jsonRaw}」，請改貼該 JSON 檔案的 Google 雲端硬碟連結（https://drive.google.com/file/d/...）即可直接顯示內文。</p></section>`;
+        } else if (driveId) {
+          body = `<section class="sec"><p class="muted">此科目已連結 JSON 檔案，下方直接顯示檔案內容：</p><iframe class="json-frame" src="https://drive.google.com/file/d/${driveId}/preview"></iframe></section>`;
         } else {
-          body = `<section class="sec"><p class="muted">此科目目前尚無可顯示的經文內文，或 JSON 檔案尚未設為公開檢視，正在整理中。</p></section>`;
+          body = `<section class="sec"><p class="muted">此科目目前尚無可顯示的經文內文，正在整理中。</p></section>`;
         }
       }
 
