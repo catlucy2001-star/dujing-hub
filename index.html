@@ -150,7 +150,254 @@
       document.body.classList.toggle("high-contrast");
     });
 
+    async function loadSubjects() {<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>經典閱讀｜讀經會考查詢系統</title>
+  <style>
+    :root {
+      --bg: #FAF8F3;
+      --surface: #FFFFFF;
+      --text: #1E1E1E;
+      --muted: #5C5852;
+      --accent: #1F4E5F;
+      --border: #DFD8C8;
+      --reading-size: 24px;
+    }
+    body.high-contrast {
+      --bg: #141414;
+      --surface: #1E1E1E;
+      --text: #F7F7F7;
+      --muted: #CCCCCC;
+      --accent: #7CC6FE;
+      --border: #3E3E3E;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Noto Serif TC", "Noto Sans TC", "PingFang TC", serif;
+      line-height: 2;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 24px 18px 72px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button, select {
+      font-family: inherit;
+      font-size: 15px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .selector {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    select {
+      flex: 1;
+      min-width: 220px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+    .reader {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 24px;
+      font-size: var(--reading-size);
+    }
+    .chapter-title {
+      margin: 0 0 18px;
+      font-size: calc(var(--reading-size) * 1.15);
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .para {
+      margin: 0 0 20px;
+      letter-spacing: 0.04em;
+    }
+    .status {
+      color: var(--muted);
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <h1>經典閱讀</h1>
+      <div class="controls">
+        <button id="fontDown" type="button">A-</button>
+        <button id="fontUp" type="button">A+</button>
+        <button id="contrastBtn" type="button">高對比</button>
+      </div>
+    </div>
+
+    <div class="selector">
+      <label for="subjectSelect">選擇經典：</label>
+      <select id="subjectSelect">
+        <option value="">載入科目中…</option>
+      </select>
+      <span id="statusText" class="status"></span>
+    </div>
+
+    <article id="reader" class="reader">
+      <p class="status">請先選擇一部經典開始閱讀。</p>
+    </article>
+  </div>
+
+  <script>
+    const EXEC_URL = "https://script.google.com/macros/s/AKfycbxGhgSoSQLP2PsTMDAVk3H0OJOPORyLNsNYX-dsftU1Jop0tWn0MqL015EHs3BPNil2/exec";
+
+    const state = {
+      fontSize: 24,
+      cache: new Map()
+    };
+
+    const subjectSelect = document.getElementById("subjectSelect");
+    const reader = document.getElementById("reader");
+    const statusText = document.getElementById("statusText");
+
+    document.getElementById("fontDown").addEventListener("click", () => {
+      state.fontSize = Math.max(18, state.fontSize - 2);
+      reader.style.fontSize = `${state.fontSize}px`;
+    });
+
+    document.getElementById("fontUp").addEventListener("click", () => {
+      state.fontSize = Math.min(36, state.fontSize + 2);
+      reader.style.fontSize = `${state.fontSize}px`;
+    });
+
+    document.getElementById("contrastBtn").addEventListener("click", () => {
+      document.body.classList.toggle("high-contrast");
+    });
+
     async function loadSubjects() {
+      statusText.textContent = "載入科目中…";
+      try {
+        const res = await fetch(EXEC_URL);
+        if (!res.ok) throw new Error("網路回應異常");
+        const payload = await res.json();
+        if (payload && payload.ok === false) {
+          throw new Error(payload.error || "資料回傳失敗");
+        }
+
+        const list = Array.isArray(payload)
+          ? payload
+          : (Array.isArray(payload.subjects) ? payload.subjects : []);
+
+        if (list.length === 0) {
+          subjectSelect.innerHTML = `<option value="">查無科目資料</option>`;
+          statusText.textContent = "目前沒有可顯示的科目";
+          return;
+        }
+
+        list.forEach((item, idx) => {
+          const key = String(idx);
+          state.cache.set(key, item);
+        });
+
+        subjectSelect.innerHTML = list
+          .map((item, idx) => {
+            const title = item.title || item.name || item.subject || `第 ${idx + 1} 科`;
+            return `<option value="${idx}">${title}</option>`;
+          })
+          .join("");
+
+        await loadClassic("0", list[0].title || list[0].name || "第 1 科");
+      } catch (err) {
+        console.error("載入科目清單失敗：", err);
+        subjectSelect.innerHTML = `<option value="">無法載入科目清單</option>`;
+        statusText.textContent = "請確認 Apps Script 網址與權限設定";
+      }
+    }
+
+    async function loadClassic(indexKey, title = "") {
+      statusText.textContent = "載入中…";
+      try {
+        let data = state.cache.get(indexKey);
+        if (!data) {
+          const res = await fetch(`${EXEC_URL}?id=${encodeURIComponent(indexKey)}`);
+          if (!res.ok) throw new Error("讀取經文失敗");
+          const payload = await res.json();
+          const list = Array.isArray(payload)
+            ? payload
+            : (Array.isArray(payload.subjects) ? payload.subjects : []);
+          data = list[0] || payload;
+          state.cache.set(indexKey, data);
+        }
+
+        const displayTitle = title || data.title || data.name || "";
+        const sections = Array.isArray(data.sections)
+          ? data.sections
+          : (Array.isArray(data.chapters) ? data.chapters : []);
+
+        renderClassic(displayTitle, sections);
+        statusText.textContent = "已載入";
+      } catch (err) {
+        console.error("讀取經文失敗：", err);
+        reader.innerHTML = `<p class="status">讀取經文失敗，請稍後再試。</p>`;
+        statusText.textContent = "載入失敗";
+      }
+    }
+
+    function renderClassic(title, sections) {
+      const blocks = sections.map(sec => {
+        const heading = sec.name
+          ? `<h2 class="chapter-title">${sec.label ? sec.label + "・" : ""}${sec.name}</h2>`
+          : "";
+        const paras = (sec.paragraphs || [])
+          .map(p => `<p class="para">${p}</p>`)
+          .join("");
+        return heading + paras;
+      }).join("");
+
+      reader.innerHTML = blocks || `<p class="status">此科目尚無經文內容。</p>`;
+    }
+
+    subjectSelect.addEventListener("change", (e) => {
+      const selectedOption = e.target.selectedOptions[0];
+      if (e.target.value !== "") {
+        loadClassic(e.target.value, selectedOption ? selectedOption.textContent : "");
+      }
+    });
+
+    loadSubjects();
+  </script>
+</body>
+</html>
       try {
         const res = await fetch("./data/subjects.json");
         const list = await res.json();
