@@ -8,9 +8,9 @@
     :root {
       --bg: #F6F3EC;
       --surface: #FFFFFF;
-      --soft: #FAF8F3;
+      --soft: #FAF7F0;
       --text: #1F1E1C;
-      --muted: #635E56;
+      --muted: #666057;
       --accent: #1E4E5F;
       --accent-soft: #E8F1F4;
       --border: #DFD8C8;
@@ -32,7 +32,7 @@
       background: var(--bg);
       color: var(--text);
       font-family: "Noto Serif TC", "Noto Sans TC", "PingFang TC", serif;
-      line-height: 1.9;
+      line-height: 1.95;
     }
     .wrap {
       max-width: 820px;
@@ -50,6 +50,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
     }
     h1 {
       margin: 0;
@@ -68,6 +69,7 @@
       border-radius: 14px;
       padding: 16px 20px;
       margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
     }
     .row + .row { margin-top: 12px; }
     button, select, input {
@@ -92,29 +94,30 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 28px 24px;
+      padding: 32px 28px;
       font-size: var(--size);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
     }
     .head {
-      padding-bottom: 16px;
-      margin-bottom: 22px;
+      padding-bottom: 18px;
+      margin-bottom: 24px;
       border-bottom: 2px solid var(--border);
     }
     .tag {
       display: inline-block;
       font-size: 14px;
-      padding: 2px 10px;
+      padding: 3px 12px;
       border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent);
       font-weight: 600;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
     .title {
-      margin: 0 0 12px;
-      font-size: calc(var(--size) * 1.25);
+      margin: 0 0 14px;
+      font-size: calc(var(--size) * 1.28);
       color: var(--accent);
-      line-height: 1.4;
+      line-height: 1.35;
     }
     .links {
       display: flex;
@@ -123,7 +126,7 @@
       font-size: 15px;
     }
     .link-ok {
-      padding: 5px 12px;
+      padding: 5px 13px;
       border-radius: 8px;
       border: 1px solid var(--accent);
       background: var(--accent-soft);
@@ -132,7 +135,7 @@
       font-weight: 600;
     }
     .link-wait {
-      padding: 5px 12px;
+      padding: 5px 13px;
       border-radius: 8px;
       border: 1px dashed var(--border);
       background: var(--soft);
@@ -141,26 +144,31 @@
     .sec {
       background: var(--soft);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 16px;
+      border-radius: 14px;
+      padding: 24px 26px;
+      margin-bottom: 18px;
     }
+    .sec:last-child { margin-bottom: 0; }
     .sec-title {
-      margin: 0 0 12px;
-      font-size: calc(var(--size) * 1.08);
+      margin: 0 0 16px;
+      font-size: calc(var(--size) * 1.06);
       color: var(--accent);
       border-bottom: 1px solid var(--border);
       padding-bottom: 8px;
     }
-    .para { margin: 0 0 14px; letter-spacing: 0.04em; }
+    .para {
+      margin: 0 0 16px;
+      letter-spacing: 0.05em;
+    }
     .para:last-child { margin-bottom: 0; }
     .muted { color: var(--muted); font-size: 15px; }
-    .json-frame {
+    .fallback-frame {
       width: 100%;
-      min-height: 420px;
+      min-height: 380px;
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       background: var(--surface);
+      margin-top: 10px;
     }
   </style>
 </head>
@@ -271,6 +279,27 @@
         .filter(x => x.title && !x.title.includes("科目名稱"));
     }
 
+    function extractJsonFromHtml(htmlText) {
+      const doc = new DOMParser().parseFromString(htmlText, "text/html");
+      const rawText = (doc.body && doc.body.innerText ? doc.body.innerText : "").trim();
+      const startObj = rawText.indexOf("{");
+      const startArr = rawText.indexOf("[");
+      const start = startObj === -1 ? startArr : (startArr === -1 ? startObj : Math.min(startObj, startArr));
+      if (start < 0) return null;
+      const candidate = rawText.slice(start).trim();
+      try {
+        return JSON.parse(candidate);
+      } catch (_) {
+        const lastBrace = Math.max(candidate.lastIndexOf("}"), candidate.lastIndexOf("]"));
+        if (lastBrace > 0) {
+          try {
+            return JSON.parse(candidate.slice(0, lastBrace + 1));
+          } catch (_) {}
+        }
+      }
+      return null;
+    }
+
     async function loadJson(item) {
       const key = `${item.code}|${item.jsonUrl}`;
       if (state.cache.has(key)) return state.cache.get(key);
@@ -299,7 +328,7 @@
         ? [
             `https://drive.usercontent.google.com/download?id=${id}&export=download`,
             `https://drive.google.com/uc?export=download&id=${id}`,
-            item.jsonUrl
+            `https://drive.google.com/file/d/${id}/preview`
           ]
         : [item.jsonUrl];
 
@@ -312,6 +341,11 @@
             const j = JSON.parse(t);
             state.cache.set(key, j);
             return j;
+          }
+          const parsedFromHtml = extractJsonFromHtml(t);
+          if (parsedFromHtml) {
+            state.cache.set(key, parsedFromHtml);
+            return parsedFromHtml;
           }
         } catch (_) {}
       }
@@ -391,7 +425,7 @@
         if (ps.length) {
           body = `<section class="sec">${ps.map(p => `<p class="para">${p}</p>`).join("")}</section>`;
         } else if (driveId) {
-          body = `<section class="sec"><p class="muted">此科目已連結 JSON 檔案，下方直接顯示檔案內容：</p><iframe class="json-frame" src="https://drive.google.com/file/d/${driveId}/preview"></iframe></section>`;
+          body = `<section class="sec"><p class="muted">經文內容：</p><iframe class="fallback-frame" src="https://drive.google.com/file/d/${driveId}/preview"></iframe></section>`;
         } else {
           body = `<section class="sec"><p class="muted">此科目目前尚無可顯示的經文內文，正在整理中。</p></section>`;
         }
