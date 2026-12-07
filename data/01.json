@@ -1,55 +1,25 @@
 {
-      "id": "01",
-      "code": "daozhi-zongzhi",
-      "title": "道之宗旨",
-      "category": "五部經典",
-      "page": 5,
-      "status": "complete",
-      "sections": [
-        {
-          "id": "sec-1",
-      "name": "第一段",
+  "id": "01",
+  "code": "daozhi-zongzhi",
+  "title": "道之宗旨",
+  "category": "五部經典",
+  "page": 5,
+  "status": "complete",
+  "sections": [
+    {
+      "id": "sec-1",
+      "name": "",
       "paragraphs": [
         "敬天地，禮神明，",
-        "孝父母，重師道，"
-      ]
-    },
-    {
-      "id": "sec-2",
-      "name": "第二段",
-      "paragraphs": [
+        "孝父母，重師道，",
         "守信義，和鄉鄰，",
-        "愛國忠事，敦品崇禮，"
-      ]
-    },
-    {
-      "id": "sec-3",
-      "name": "第三段",
-      "paragraphs": [
+        "愛國忠事，敦品崇禮，",
         "改惡向善，洗心滌慮，",
-        "借假修真，達本還原，"
-      ]
-    },
-    {
-      "id": "sec-4",
-      "name": "第四段",
-      "paragraphs": [
+        "借假修真，達本還原，",
         "宏揚中華文化，",
-        "恪遵五倫八德，"
-      ]
-    },
-    {
-      "id": "sec-5",
-      "name": "第五段",
-      "paragraphs": [
+        "恪遵五倫八德，",
         "講明四維綱常，",
-        "化人心為良善，"
-      ]
-    },
-    {
-      "id": "sec-6",
-      "name": "第六段",
-      "paragraphs": [
+        "化人心為良善，",
         "挽社稷為清平，",
         "冀世界為大同。"
       ]
