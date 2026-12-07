@@ -446,7 +446,7 @@
       statusEl.textContent = `讀取「${item.title}」…`;
 
       const pdfChip = chip("注音PDF連結", item.pdfUrl, "連結完成中");
-      const lessonChip = chip("學習聖訓連結", item.lessonUrl, "無");
+      const lessonChip = chip("聖訓|故事|補充資料", item.lessonUrl, "無");
 
       const raw = await loadJson(item);
       const obj = pickMatchedSubject(raw, item);
