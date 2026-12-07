@@ -234,7 +234,7 @@
       return rows;
     }
 
-    function toDriveUrl(v) {
+    function normalizeUrl(v) {
       const s = String(v || "").trim();
       if (!s) return "";
       if (/^https?:\/\//i.test(s)) return s;
@@ -255,7 +255,8 @@
           code: (c[0] || "").trim(),
           slug: (c[1] || "").trim(),
           title: (c[2] || "").trim(),
-          jsonUrl: toDriveUrl(c[3] || ""),
+          jsonRaw: (c[3] || "").trim(),
+          jsonUrl: normalizeUrl(c[3] || ""),
           category: (c[4] || "").trim(),
           pdfUrl: (c[5] || "").trim(),
           lessonUrl: (c[6] || "").trim()
@@ -268,7 +269,12 @@
       if (state.cache.has(url)) return state.cache.get(url);
       const id = getDriveId(url);
       const urls = id
-        ? [`https://drive.google.com/uc?export=download&id=${id}`, `https://docs.google.com/uc?export=download&id=${id}`, url]
+        ? [
+            `https://drive.google.com/uc?export=download&id=${id}`,
+            `https://docs.google.com/uc?export=download&id=${id}`,
+            `https://drive.usercontent.google.com/download?id=${id}&export=download`,
+            url
+          ]
         : [url];
       for (const u of urls) {
         try {
@@ -289,9 +295,11 @@
       if (!sec) return [];
       if (typeof sec === "string") return sec.split(/\n+/).map(s => s.trim()).filter(Boolean);
       if (Array.isArray(sec)) return sec.flatMap(getParas);
-      const arr = sec.paragraphs || sec.items || sec.contents || sec.lines || sec.verses || [];
+      const arr = sec.paragraphs || sec.items || sec.contents || sec.lines || sec.verses || sec.texts || [];
       if (Array.isArray(arr) && arr.length) {
-        return arr.map(p => typeof p === "string" ? p.trim() : ((p && (p.text || p.content || p.body || p.verse)) || "").trim()).filter(Boolean);
+        return arr
+          .map(p => typeof p === "string" ? p.trim() : ((p && (p.text || p.content || p.body || p.verse || p.line)) || "").trim())
+          .filter(Boolean);
       }
       if (typeof sec.content === "string" && sec.content.trim()) {
         return sec.content.split(/\n+/).map(s => s.trim()).filter(Boolean);
@@ -310,6 +318,21 @@
       return `<span class="link-wait">${label}（${wait}）</span>`;
     }
 
+    function pickMatchedSubject(raw, item) {
+      if (!raw) return null;
+      const arr = Array.isArray(raw) ? raw : (Array.isArray(raw.subjects) ? raw.subjects : null);
+      if (!arr) return raw;
+      const cleanTitle = String(item.title || "").replace(/\s+/g, "");
+      const numCode = String(Number(item.code || ""));
+      return (
+        arr.find(x => String(x.title || "").replace(/\s+/g, "") === cleanTitle) ||
+        arr.find(x => item.slug && String(x.code || "") === item.slug) ||
+        arr.find(x => numCode && String(x.id || "") === numCode) ||
+        arr[0] ||
+        null
+      );
+    }
+
     async function showItem(item) {
       if (!item) {
         reader.innerHTML = `<p class="muted">查無符合的經典。</p>`;
@@ -321,11 +344,7 @@
       const lessonChip = chip("學習聖訓連結", item.lessonUrl, "整理中");
 
       const raw = await loadJson(item.jsonUrl);
-      const obj = Array.isArray(raw)
-        ? (raw.find(x => x.title === item.title || String(x.id) === String(Number(item.code))) || raw[0] || null)
-        : (raw && Array.isArray(raw.subjects)
-            ? (raw.subjects.find(x => x.title === item.title) || raw.subjects[0] || null)
-            : raw);
+      const obj = pickMatchedSubject(raw, item);
 
       const sections = obj
         ? (Array.isArray(obj.sections) ? obj.sections : (Array.isArray(obj.chapters) ? obj.chapters : []))
@@ -343,6 +362,8 @@
         const ps = obj ? getParas(obj) : [];
         if (ps.length) {
           body = `<section class="sec">${ps.map(p => `<p class="para">${p}</p>`).join("")}</section>`;
+        } else if (!item.jsonUrl && item.jsonRaw) {
+          body = `<section class="sec"><p class="muted">D 欄目前填寫的是「${item.jsonRaw}」，請改貼該 JSON 檔案的 Google 雲端硬碟連結（https://drive.google.com/file/d/...）即可直接顯示內文。</p></section>`;
         } else {
           body = `<section class="sec"><p class="muted">此科目目前尚無可顯示的經文內文，或 JSON 檔案尚未設為公開檢視，正在整理中。</p></section>`;
         }
