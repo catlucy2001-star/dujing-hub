@@ -198,22 +198,95 @@
     const SHEET_ID = "1c4hG4IuiJ_GsuMog6OrFRGNB2sDCQ0-dY8BumDKq_jw";
     const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=0`;
 
+    const STORAGE_KEYS = {
+      book: "dujing_current_book_v1",
+      size: "dujing_font_size_v1",
+      contrast: "dujing_high_contrast_v1"
+    };
+
     const state = { size: 24, all: [], list: [], cache: new Map() };
     const qInput = document.getElementById("qInput");
     const pickSelect = document.getElementById("pickSelect");
     const reader = document.getElementById("reader");
     const statusEl = document.getElementById("status");
 
+    function loadPrefs() {
+      try {
+        const savedSize = Number(localStorage.getItem(STORAGE_KEYS.size) || "");
+        if (savedSize >= 18 && savedSize <= 36) {
+          state.size = savedSize;
+          reader.style.fontSize = `${state.size}px`;
+        }
+        if (localStorage.getItem(STORAGE_KEYS.contrast) === "1") {
+          document.body.classList.add("high-contrast");
+        }
+      } catch (_) {}
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.size, String(state.size));
+        localStorage.setItem(
+          STORAGE_KEYS.contrast,
+          document.body.classList.contains("high-contrast") ? "1" : "0"
+        );
+      } catch (_) {}
+    }
+
+    function getBookKey(item) {
+      if (!item) return "";
+      const numCode = String(Number(item.code || "") || "");
+      return item.slug || numCode || item.code || item.title || "";
+    }
+
+    function saveCurrentBook(item) {
+      const key = getBookKey(item);
+      if (!key) return;
+      try {
+        localStorage.setItem(STORAGE_KEYS.book, key);
+        history.replaceState(null, "", `#book=${encodeURIComponent(key)}`);
+      } catch (_) {}
+    }
+
+    function getSavedBookKey() {
+      try {
+        const hashMatch = location.hash.match(/book=([^&]+)/);
+        if (hashMatch && hashMatch[1]) {
+          return decodeURIComponent(hashMatch[1]);
+        }
+        return localStorage.getItem(STORAGE_KEYS.book) || "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function findSavedIndex(rows) {
+      const target = getSavedBookKey().trim().toLowerCase();
+      if (!target) return 0;
+      const idx = rows.findIndex(r => {
+        const numCode = String(Number(r.code || "") || "").toLowerCase();
+        const padCode = numCode ? numCode.padStart(2, "0") : "";
+        return [r.slug, r.code, numCode, padCode, r.title]
+          .some(v => String(v || "").trim().toLowerCase() === target);
+      });
+      return idx >= 0 ? idx : 0;
+    }
+
+    loadPrefs();
+
     document.getElementById("fontDown").onclick = () => {
       state.size = Math.max(18, state.size - 2);
       reader.style.fontSize = `${state.size}px`;
+      savePrefs();
     };
     document.getElementById("fontUp").onclick = () => {
       state.size = Math.min(36, state.size + 2);
       reader.style.fontSize = `${state.size}px`;
+      savePrefs();
     };
     document.getElementById("contrastBtn").onclick = () => {
       document.body.classList.toggle("high-contrast");
+      savePrefs();
     };
 
     function parseCsv(text) {
@@ -364,11 +437,12 @@
       );
     }
 
-    async function showItem(item) {
+    async function showItem(item, { persist = true } = {}) {
       if (!item) {
         reader.innerHTML = `<p class="muted">查無符合的經典。</p>`;
         return;
       }
+      if (persist) saveCurrentBook(item);
       statusEl.textContent = `讀取「${item.title}」…`;
 
       const pdfChip = chip("注音PDF連結", item.pdfUrl, "連結完成中");
@@ -414,28 +488,31 @@
       statusEl.textContent = `已顯示「${item.title}」`;
     }
 
-    function fillList(rows) {
+    function fillList(rows, selectedIndex = 0) {
       state.list = rows;
       if (!rows.length) {
         pickSelect.innerHTML = `<option value="">查無符合的經典</option>`;
         return;
       }
+      const safeIdx = Math.max(0, Math.min(selectedIndex, rows.length - 1));
       pickSelect.innerHTML = rows
         .map((r, i) => `<option value="${i}">${r.code ? `${r.code}・` : ""}${r.title}</option>`)
         .join("");
+      pickSelect.value = String(safeIdx);
     }
 
     function searchNow() {
       const kw = qInput.value.trim().toLowerCase();
       if (!kw) {
-        fillList(state.all);
-        showItem(state.list[0] || null);
+        const idx = findSavedIndex(state.all);
+        fillList(state.all, idx);
+        showItem(state.list[idx] || null);
         return;
       }
       const hits = state.all.filter(r =>
         [r.code, r.slug, r.title, r.category].some(v => String(v || "").toLowerCase().includes(kw))
       );
-      fillList(hits);
+      fillList(hits, 0);
       showItem(hits[0] || null);
     }
 
@@ -451,9 +528,14 @@
       try {
         const res = await fetch(CSV_URL);
         state.all = buildRows(await res.text());
-        fillList(state.all);
-        if (state.all.length) await showItem(state.all[0]);
-        else reader.innerHTML = `<p class="muted">試算表中沒有科目資料。</p>`;
+        if (state.all.length) {
+          const startIdx = findSavedIndex(state.all);
+          fillList(state.all, startIdx);
+          await showItem(state.all[startIdx]);
+        } else {
+          fillList([]);
+          reader.innerHTML = `<p class="muted">試算表中沒有科目資料。</p>`;
+        }
       } catch (e) {
         pickSelect.innerHTML = `<option value="">載入失敗</option>`;
         reader.innerHTML = `<p class="muted">無法讀取試算表，請確認試算表共用權限。</p>`;
