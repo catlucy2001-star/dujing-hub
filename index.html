@@ -381,11 +381,16 @@
         ? (Array.isArray(obj.sections) ? obj.sections : (Array.isArray(obj.chapters) ? obj.chapters : []))
         : [];
 
+      const mainTitleClean = String(item.title || "").replace(/\s+/g, "");
+
       let body = "";
       if (sections.length) {
         body = sections.map(s => {
-          const secName = (s && (s.name || s.title)) ? (s.name || s.title) : "";
-          const h = secName ? `<h3 class="sec-title">${s.label ? s.label + "・" : ""}${secName}</h3>` : "";
+          const secName = (s && (s.name || s.title)) ? String(s.name || s.title).trim() : "";
+          const isSameTitle = secName.replace(/\s+/g, "") === mainTitleClean;
+          const h = (secName && !isSameTitle)
+            ? `<h3 class="sec-title">${s.label ? s.label + "・" : ""}${secName}</h3>`
+            : "";
           const ps = getParas(s).map(p => `<p class="para">${p}</p>`).join("");
           return `<section class="sec">${h}${ps || `<p class="muted">此章節目前尚無段落內文。</p>`}</section>`;
         }).join("");
