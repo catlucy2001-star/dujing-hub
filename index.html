@@ -55,7 +55,7 @@
       gap: 8px;
       flex-wrap: wrap;
     }
-    button, select {
+    button, select, input {
       font-family: inherit;
       font-size: 15px;
       padding: 8px 12px;
@@ -63,20 +63,71 @@
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
+    }
+    button, select {
       cursor: pointer;
     }
     .selector {
       display: flex;
       gap: 10px;
       align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .search-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
       margin-bottom: 18px;
       flex-wrap: wrap;
+    }
+    input[type="search"] {
+      flex: 1;
+      min-width: 200px;
+      font-size: 16px;
     }
     select {
       flex: 1;
       min-width: 220px;
       font-size: 17px;
       font-weight: 600;
+    }
+    .classic-header {
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .classic-title {
+      margin: 0 0 10px;
+      font-size: calc(var(--reading-size) * 1.25);
+      color: var(--accent);
+    }
+    .link-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 15px;
+    }
+    .link-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .link-pending {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px dashed var(--border);
+      color: var(--muted);
     }
     .reader {
       background: var(--surface);
@@ -86,14 +137,14 @@
       font-size: var(--reading-size);
     }
     .chapter-title {
-      margin: 0 0 18px;
-      font-size: calc(var(--reading-size) * 1.15);
+      margin: 24px 0 14px;
+      font-size: calc(var(--reading-size) * 1.12);
       color: var(--accent);
       border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
+      padding-bottom: 8px;
     }
     .para {
-      margin: 0 0 20px;
+      margin: 0 0 18px;
       letter-spacing: 0.04em;
     }
     .status {
@@ -113,6 +164,13 @@
       </div>
     </div>
 
+    <div class="search-row">
+      <label for="searchInput">查詢經典：</label>
+      <input id="searchInput" type="search" placeholder="輸入經典名稱或關鍵字，例如：論語、孝經、學而…" />
+      <button id="searchBtn" type="button">查詢</button>
+      <button id="clearSearchBtn" type="button">清除</button>
+    </div>
+
     <div class="selector">
       <label for="subjectSelect">選擇經典：</label>
       <select id="subjectSelect">
@@ -122,7 +180,7 @@
     </div>
 
     <article id="reader" class="reader">
-      <p class="status">請先選擇一部經典開始閱讀。</p>
+      <p class="status">請先查詢或選擇一部經典開始閱讀。</p>
     </article>
   </div>
 
@@ -131,10 +189,12 @@
 
     const state = {
       fontSize: 24,
-      cache: new Map()
+      allSubjects: [],
+      byIndex: new Map()
     };
 
     const subjectSelect = document.getElementById("subjectSelect");
+    const searchInput = document.getElementById("searchInput");
     const reader = document.getElementById("reader");
     const statusText = document.getElementById("statusText");
 
@@ -152,8 +212,69 @@
       document.body.classList.toggle("high-contrast");
     });
 
+    function getSubjectTitle(item, idx = 0) {
+      return item.title || item.name || item.subject || `第 ${idx + 1} 科`;
+    }
+
+    function getLinkInfo(item, type) {
+      const candidates = type === "pdf"
+        ? [item.pdfUrl, item.pdf, item.phoneticPdf, item.注音PDF連結, item.注音pdf連結]
+        : [item.trainingUrl, item.lessonUrl, item.xunUrl, item.學習聖訓連結];
+
+      const url = candidates.find(v => typeof v === "string" && /^https?:\/\//i.test(v.trim()));
+      const pendingText = type === "pdf"
+        ? (item.pdfStatus || item.注音PDF狀態 || "連結完成中")
+        : (item.trainingStatus || item.聖訓狀態 || "整理中");
+
+      return { url: url ? url.trim() : "", pendingText };
+    }
+
+    function extractParagraphs(sec) {
+      if (!sec) return [];
+      if (typeof sec === "string") return [sec];
+      if (Array.isArray(sec)) {
+        return sec.flatMap(v => extractParagraphs(v));
+      }
+
+      const rawList = sec.paragraphs || sec.items || sec.contents || sec.lines || sec.verses || [];
+      if (Array.isArray(rawList) && rawList.length > 0) {
+        return rawList
+          .map(p => {
+            if (typeof p === "string") return p.trim();
+            if (p && typeof p === "object") {
+              return (p.text || p.content || p.body || p.verse || "").trim();
+            }
+            return "";
+          })
+          .filter(Boolean);
+      }
+
+      if (typeof sec.content === "string" && sec.content.trim()) {
+        return sec.content.split(/\n+/).map(s => s.trim()).filter(Boolean);
+      }
+      if (typeof sec.text === "string" && sec.text.trim()) {
+        return sec.text.split(/\n+/).map(s => s.trim()).filter(Boolean);
+      }
+      return [];
+    }
+
+    function populateSelect(list) {
+      state.byIndex.clear();
+      if (!list.length) {
+        subjectSelect.innerHTML = `<option value="">查無符合的經典</option>`;
+        return;
+      }
+
+      subjectSelect.innerHTML = list
+        .map((item, idx) => {
+          state.byIndex.set(String(idx), item);
+          return `<option value="${idx}">${getSubjectTitle(item, idx)}</option>`;
+        })
+        .join("");
+    }
+
     async function loadSubjects() {
-      statusText.textContent = "載入科目中…";
+      statusText.textContent = "載入中…";
       try {
         const res = await fetch(EXEC_URL);
         if (!res.ok) throw new Error("網路回應異常");
@@ -166,79 +287,114 @@
           ? payload
           : (Array.isArray(payload.subjects) ? payload.subjects : []);
 
-        if (list.length === 0) {
-          subjectSelect.innerHTML = `<option value="">查無科目資料</option>`;
-          statusText.textContent = "目前沒有可顯示的科目";
-          return;
+        state.allSubjects = list;
+        populateSelect(list);
+
+        if (list.length > 0) {
+          renderClassic(list[0], 0);
+          statusText.textContent = `已載入（共 ${list.length} 科）`;
+        } else {
+          reader.innerHTML = `<p class="status">目前沒有可顯示的經典。</p>`;
+          statusText.textContent = "無資料";
         }
-
-        list.forEach((item, idx) => {
-          const key = String(idx);
-          state.cache.set(key, item);
-        });
-
-        subjectSelect.innerHTML = list
-          .map((item, idx) => {
-            const title = item.title || item.name || item.subject || `第 ${idx + 1} 科`;
-            return `<option value="${idx}">${title}</option>`;
-          })
-          .join("");
-
-        await loadClassic("0", list[0].title || list[0].name || "第 1 科");
       } catch (err) {
-        console.error("載入科目清單失敗：", err);
+        console.error("載入失敗：", err);
         subjectSelect.innerHTML = `<option value="">無法載入科目清單</option>`;
-        statusText.textContent = "請確認 Apps Script 網址與權限設定";
-      }
-    }
-
-    async function loadClassic(indexKey, title = "") {
-      statusText.textContent = "載入中…";
-      try {
-        let data = state.cache.get(indexKey);
-        if (!data) {
-          const res = await fetch(`${EXEC_URL}?id=${encodeURIComponent(indexKey)}`);
-          if (!res.ok) throw new Error("讀取經文失敗");
-          const payload = await res.json();
-          const list = Array.isArray(payload)
-            ? payload
-            : (Array.isArray(payload.subjects) ? payload.subjects : []);
-          data = list[0] || payload;
-          state.cache.set(indexKey, data);
-        }
-
-        const displayTitle = title || data.title || data.name || "";
-        const sections = Array.isArray(data.sections)
-          ? data.sections
-          : (Array.isArray(data.chapters) ? data.chapters : []);
-
-        renderClassic(displayTitle, sections);
-        statusText.textContent = "已載入";
-      } catch (err) {
-        console.error("讀取經文失敗：", err);
         reader.innerHTML = `<p class="status">讀取經文失敗，請稍後再試。</p>`;
         statusText.textContent = "載入失敗";
       }
     }
 
-    function renderClassic(title, sections) {
-      const blocks = sections.map(sec => {
-        const heading = sec.name
-          ? `<h2 class="chapter-title">${sec.label ? sec.label + "・" : ""}${sec.name}</h2>`
-          : "";
-        const paras = (sec.paragraphs || [])
-          .map(p => `<p class="para">${p}</p>`)
-          .join("");
-        return heading + paras;
-      }).join("");
+    function renderClassic(item, idx = 0) {
+      if (!item) {
+        reader.innerHTML = `<p class="status">請先查詢或選擇一部經典開始閱讀。</p>`;
+        return;
+      }
 
-      reader.innerHTML = blocks || `<p class="status">此科目尚無經文內容。</p>`;
+      const title = getSubjectTitle(item, idx);
+      const pdfInfo = getLinkInfo(item, "pdf");
+      const xunInfo = getLinkInfo(item, "xun");
+
+      const pdfHtml = pdfInfo.url
+        ? `<a class="link-chip" href="${pdfInfo.url}" target="_blank" rel="noopener noreferrer">注音PDF連結</a>`
+        : `<span class="link-pending">注音PDF連結（${pdfInfo.pendingText}）</span>`;
+
+      const xunHtml = xunInfo.url
+        ? `<a class="link-chip" href="${xunInfo.url}" target="_blank" rel="noopener noreferrer">學習聖訓連結</a>`
+        : `<span class="link-pending">學習聖訓連結（${xunInfo.pendingText}）</span>`;
+
+      const rawSections = Array.isArray(item.sections)
+        ? item.sections
+        : (Array.isArray(item.chapters) ? item.chapters : []);
+
+      let bodyHtml = "";
+      if (rawSections.length > 0) {
+        bodyHtml = rawSections.map(sec => {
+          const secName = (sec && (sec.name || sec.title)) ? (sec.name || sec.title) : "";
+          const heading = secName
+            ? `<h2 class="chapter-title">${sec.label ? sec.label + "・" : ""}${secName}</h2>`
+            : "";
+          const paras = extractParagraphs(sec)
+            .map(p => `<p class="para">${p}</p>`)
+            .join("");
+          return heading + paras;
+        }).join("");
+      } else {
+        const directParas = extractParagraphs(item);
+        bodyHtml = directParas.map(p => `<p class="para">${p}</p>`).join("");
+      }
+
+      if (!bodyHtml.trim()) {
+        bodyHtml = `<p class="status">此科目目前尚無經文內文，可先點選上方連結或查詢其他科目。</p>`;
+      }
+
+      reader.innerHTML = `
+        <div class="classic-header">
+          <h2 class="classic-title">${title}</h2>
+          <div class="link-bar">${pdfHtml}${xunHtml}</div>
+        </div>
+        ${bodyHtml}
+      `;
     }
 
+    function runSearch() {
+      const kw = searchInput.value.trim().toLowerCase();
+      if (!kw) {
+        populateSelect(state.allSubjects);
+        if (state.allSubjects.length > 0) {
+          renderClassic(state.allSubjects[0], 0);
+          statusText.textContent = `已顯示全部（共 ${state.allSubjects.length} 科）`;
+        }
+        return;
+      }
+
+      const matched = state.allSubjects.filter(item =>
+        JSON.stringify(item).toLowerCase().includes(kw)
+      );
+
+      populateSelect(matched);
+      if (matched.length > 0) {
+        renderClassic(matched[0], 0);
+        statusText.textContent = `查詢「${searchInput.value.trim()}」找到 ${matched.length} 筆`;
+      } else {
+        reader.innerHTML = `<p class="status">找不到與「${searchInput.value.trim()}」相符的經典。</p>`;
+        statusText.textContent = "查無結果";
+      }
+    }
+
+    document.getElementById("searchBtn").addEventListener("click", runSearch);
+    document.getElementById("clearSearchBtn").addEventListener("click", () => {
+      searchInput.value = "";
+      runSearch();
+    });
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") runSearch();
+    });
+
     subjectSelect.addEventListener("change", (e) => {
-      const selectedOption = e.target.selectedOptions[0];
       if (e.target.value !== "") {
-        loadClassic(e.target.value, selectedOption ? selectedOption.textContent : "");
+        const item = state.byIndex.get(e.target.value);
+        renderClassic(item, Number(e.target.value) || 0);
       }
     });
 
