@@ -3,402 +3,713 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>經典閱讀｜讀經會考查詢系統</title>
+  <title>讀經經典查詢索引（Index）</title>
   <style>
     :root {
-      --bg: #FAF8F3;
-      --surface: #FFFFFF;
-      --text: #1E1E1E;
-      --muted: #5C5852;
-      --accent: #1F4E5F;
-      --border: #DFD8C8;
-      --reading-size: 24px;
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --text: #242926;
+      --muted: #667069;
+      --primary: #2f5d50;
+      --primary-hover: #23473d;
+      --accent: #b86b28;
+      --accent-hover: #97541b;
+      --border: #e3dfd5;
+      --chip-bg: #eef2ef;
+      --shadow: 0 6px 20px rgba(36, 41, 38, 0.06);
+      --radius: 14px;
     }
-    body.high-contrast {
-      --bg: #141414;
-      --surface: #1E1E1E;
-      --text: #F7F7F7;
-      --muted: #CCCCCC;
-      --accent: #7CC6FE;
-      --border: #3E3E3E;
+
+    * {
+      box-sizing: border-box;
     }
-    * { box-sizing: border-box; }
+
     body {
       margin: 0;
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
       background: var(--bg);
       color: var(--text);
-      font-family: "Noto Serif TC", "Noto Sans TC", "PingFang TC", serif;
-      line-height: 2;
+      line-height: 1.6;
     }
-    .wrap {
-      max-width: 780px;
+
+    .container {
+      max-width: 1080px;
       margin: 0 auto;
-      padding: 24px 18px 72px;
+      padding: 24px 18px 56px;
     }
-    .top-bar {
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 1.5rem;
+      color: var(--primary);
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+
+    .btn-outline:hover {
+      background: var(--chip-bg);
+    }
+
+    .btn-ghost {
+      background: #f1efe9;
+      color: var(--text);
+    }
+
+    .btn-ghost:hover {
+      background: #e6e2d8;
+    }
+
+    .btn[aria-disabled="true"] {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .search-input {
+      flex: 1 1 260px;
+      padding: 11px 14px;
+      font-size: 1rem;
+      border: 1px solid #cfc9bc;
+      border-radius: 10px;
+      background: #fcfbf8;
+      color: var(--text);
+    }
+
+    .search-input:focus {
+      outline: 2px solid rgba(47, 93, 80, 0.25);
+      border-color: var(--primary);
+    }
+
+    .categories {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cat-btn {
+      border: 1px solid var(--border);
+      background: var(--chip-bg);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .cat-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .status-bar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 20px;
-    }
-    h1 {
-      margin: 0;
-      font-size: 22px;
-      font-weight: 700;
-    }
-    .controls {
-      display: flex;
       gap: 8px;
-      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 12px;
     }
-    button, select, input {
-      font-family: inherit;
-      font-size: 15px;
-      padding: 8px 12px;
+
+    .detail-box {
+      border: 2px solid var(--primary);
+      background: #f9fbfa;
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+      display: none;
+    }
+
+    .detail-box.active {
+      display: block;
+    }
+
+    .detail-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .detail-title {
+      margin: 0;
+      font-size: 1.35rem;
+      color: var(--primary);
+    }
+
+    .meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .tag {
+      background: var(--chip-bg);
+      color: var(--primary);
+      padding: 3px 10px;
       border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .action-buttons .btn {
+      min-width: 180px;
+      padding: 12px 18px;
+      font-size: 1rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
       border: 1px solid var(--border);
-      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 3px 10px rgba(36, 41, 38, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+
+    .card.selected {
+      border: 2px solid var(--primary);
+      background: #f9fbfa;
+    }
+
+    .card-cat {
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.08rem;
       color: var(--text);
     }
-    button, select {
-      cursor: pointer;
-    }
-    .selector {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
-    }
-    .search-row {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 18px;
-      flex-wrap: wrap;
-    }
-    input[type="search"] {
-      flex: 1;
-      min-width: 200px;
-      font-size: 16px;
-    }
-    select {
-      flex: 1;
-      min-width: 220px;
-      font-size: 17px;
-      font-weight: 600;
-    }
-    .classic-header {
-      margin-bottom: 20px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-    }
-    .classic-title {
-      margin: 0 0 10px;
-      font-size: calc(var(--reading-size) * 1.25);
-      color: var(--accent);
-    }
-    .link-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-size: 15px;
-    }
-    .link-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--accent);
-      text-decoration: none;
-      font-weight: 600;
-    }
-    .link-pending {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 8px;
-      border: 1px dashed var(--border);
+
+    .card-sub {
+      font-size: 0.85rem;
       color: var(--muted);
+      margin-top: 4px;
     }
-    .reader {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 28px 24px;
-      font-size: var(--reading-size);
+
+    .notice {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #fff7eb;
+      border: 1px solid #f0d2a2;
+      color: #7a4912;
+      font-size: 0.9rem;
+      margin-top: 12px;
+      display: none;
     }
-    .chapter-title {
-      margin: 24px 0 14px;
-      font-size: calc(var(--reading-size) * 1.12);
-      color: var(--accent);
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
-    }
-    .para {
-      margin: 0 0 18px;
-      letter-spacing: 0.04em;
-    }
-    .status {
-      color: var(--muted);
-      font-size: 15px;
+
+    .notice.show {
+      display: block;
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="top-bar">
-      <h1>經典閱讀</h1>
-      <div class="controls">
-        <button id="fontDown" type="button">A-</button>
-        <button id="fontUp" type="button">A+</button>
-        <button id="contrastBtn" type="button">高對比</button>
+  <div class="container">
+    <header>
+      <div>
+        <h1>讀經經典查詢索引</h1>
+        <p>快速依分類與關鍵字查詢經典，點選後開啟「注音 PDF」或「聖訓學習經典」</p>
       </div>
+      <div class="toolbar">
+        <a
+          class="btn btn-outline"
+          href="https://docs.google.com/spreadsheets/d/1c4hG4IuiJ_GsuMog6OrFRGNB2sDCQ0-dY8BumDKq_jw/edit?gid=0#gid=0"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          開啟來源試算表
+        </a>
+        <button class="btn btn-ghost" id="reloadBtn" type="button">重新整理清單</button>
+      </div>
+    </header>
+
+    <!-- 選中某一部經典後的雙按鈕操作區 -->
+    <section class="detail-box" id="detailBox" aria-live="polite">
+      <div class="detail-top">
+        <div>
+          <h2 class="detail-title" id="detailTitle">請選擇一部經典</h2>
+          <div class="meta-tags" id="detailTags"></div>
+        </div>
+        <button class="btn btn-ghost" id="closeDetailBtn" type="button">收合</button>
+      </div>
+
+      <div class="action-buttons">
+        <a
+          class="btn btn-primary"
+          id="pdfBtn"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          開啟注音 PDF 檔
+        </a>
+        <a
+          class="btn btn-accent"
+          id="lessonBtn"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          聖訓學習經典
+        </a>
+      </div>
+
+      <div class="notice" id="detailNotice"></div>
+    </section>
+
+    <!-- 分類與搜尋區 -->
+    <section class="panel">
+      <div class="search-row">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="搜尋經典名稱、代號或編號（例如：論語、心經、禮運）..."
+          autocomplete="off"
+        />
+        <button class="btn btn-ghost" id="clearSearchBtn" type="button">清除搜尋</button>
+      </div>
+      <div class="categories" id="categoryBar"></div>
+    </section>
+
+    <div class="status-bar">
+      <span id="statusText">正在載入試算表經典清單...</span>
+      <span id="countText"></span>
     </div>
 
-    <div class="search-row">
-      <label for="searchInput">查詢經典：</label>
-      <input id="searchInput" type="search" placeholder="輸入經典名稱或關鍵字，例如：論語、孝經、學而…" />
-      <button id="searchBtn" type="button">查詢</button>
-      <button id="clearSearchBtn" type="button">清除</button>
-    </div>
-
-    <div class="selector">
-      <label for="subjectSelect">選擇經典：</label>
-      <select id="subjectSelect">
-        <option value="">載入科目中…</option>
-      </select>
-      <span id="statusText" class="status"></span>
-    </div>
-
-    <article id="reader" class="reader">
-      <p class="status">請先查詢或選擇一部經典開始閱讀。</p>
-    </article>
+    <!-- 經典卡片列表 -->
+    <main class="grid" id="classicsGrid"></main>
   </div>
 
   <script>
-    const EXEC_URL = "https://script.google.com/macros/s/AKfycbxGhgSoSQLP2PsTMDAVk3H0OJOPORyLNsNYX-dsftU1Jop0tWn0MqL015EHs3BPNil2/exec";
+    const SHEET_ID = "1c4hG4IuiJ_GsuMog6OrFRGNB2sDCQ0-dY8BumDKq_jw";
+    const SHEET_GID = "0";
+    const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}`;
 
-    const state = {
-      fontSize: 24,
-      allSubjects: [],
-      byIndex: new Map()
+    let allClassics = [];
+    let selectedCategory = "全部";
+    let searchQuery = "";
+    let selectedId = null;
+
+    const els = {
+      detailBox: document.getElementById("detailBox"),
+      detailTitle: document.getElementById("detailTitle"),
+      detailTags: document.getElementById("detailTags"),
+      detailNotice: document.getElementById("detailNotice"),
+      pdfBtn: document.getElementById("pdfBtn"),
+      lessonBtn: document.getElementById("lessonBtn"),
+      closeDetailBtn: document.getElementById("closeDetailBtn"),
+      searchInput: document.getElementById("searchInput"),
+      clearSearchBtn: document.getElementById("clearSearchBtn"),
+      categoryBar: document.getElementById("categoryBar"),
+      statusText: document.getElementById("statusText"),
+      countText: document.getElementById("countText"),
+      classicsGrid: document.getElementById("classicsGrid"),
+      reloadBtn: document.getElementById("reloadBtn")
     };
 
-    const subjectSelect = document.getElementById("subjectSelect");
-    const searchInput = document.getElementById("searchInput");
-    const reader = document.getElementById("reader");
-    const statusText = document.getElementById("statusText");
+    // 簡易 CSV 解析器（支援雙引號欄位與換行）
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
 
-    document.getElementById("fontDown").addEventListener("click", () => {
-      state.fontSize = Math.max(18, state.fontSize - 2);
-      reader.style.fontSize = `${state.fontSize}px`;
-    });
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
 
-    document.getElementById("fontUp").addEventListener("click", () => {
-      state.fontSize = Math.min(36, state.fontSize + 2);
-      reader.style.fontSize = `${state.fontSize}px`;
-    });
-
-    document.getElementById("contrastBtn").addEventListener("click", () => {
-      document.body.classList.toggle("high-contrast");
-    });
-
-    function getSubjectTitle(item, idx = 0) {
-      return item.title || item.name || item.subject || `第 ${idx + 1} 科`;
-    }
-
-    function getLinkInfo(item, type) {
-      const candidates = type === "pdf"
-        ? [item.pdfUrl, item.pdf, item.phoneticPdf, item.注音PDF連結, item.注音pdf連結]
-        : [item.trainingUrl, item.lessonUrl, item.xunUrl, item.學習聖訓連結];
-
-      const url = candidates.find(v => typeof v === "string" && /^https?:\/\//i.test(v.trim()));
-      const pendingText = type === "pdf"
-        ? (item.pdfStatus || item.注音PDF狀態 || "連結完成中")
-        : (item.trainingStatus || item.聖訓狀態 || "整理中");
-
-      return { url: url ? url.trim() : "", pendingText };
-    }
-
-    function extractParagraphs(sec) {
-      if (!sec) return [];
-      if (typeof sec === "string") return [sec];
-      if (Array.isArray(sec)) {
-        return sec.flatMap(v => extractParagraphs(v));
-      }
-
-      const rawList = sec.paragraphs || sec.items || sec.contents || sec.lines || sec.verses || [];
-      if (Array.isArray(rawList) && rawList.length > 0) {
-        return rawList
-          .map(p => {
-            if (typeof p === "string") return p.trim();
-            if (p && typeof p === "object") {
-              return (p.text || p.content || p.body || p.verse || "").trim();
-            }
-            return "";
-          })
-          .filter(Boolean);
-      }
-
-      if (typeof sec.content === "string" && sec.content.trim()) {
-        return sec.content.split(/\n+/).map(s => s.trim()).filter(Boolean);
-      }
-      if (typeof sec.text === "string" && sec.text.trim()) {
-        return sec.text.split(/\n+/).map(s => s.trim()).filter(Boolean);
-      }
-      return [];
-    }
-
-    function populateSelect(list) {
-      state.byIndex.clear();
-      if (!list.length) {
-        subjectSelect.innerHTML = `<option value="">查無符合的經典</option>`;
-        return;
-      }
-
-      subjectSelect.innerHTML = list
-        .map((item, idx) => {
-          state.byIndex.set(String(idx), item);
-          return `<option value="${idx}">${getSubjectTitle(item, idx)}</option>`;
-        })
-        .join("");
-    }
-
-    async function loadSubjects() {
-      statusText.textContent = "載入中…";
-      try {
-        const res = await fetch(EXEC_URL);
-        if (!res.ok) throw new Error("網路回應異常");
-        const payload = await res.json();
-        if (payload && payload.ok === false) {
-          throw new Error(payload.error || "資料回傳失敗");
-        }
-
-        const list = Array.isArray(payload)
-          ? payload
-          : (Array.isArray(payload.subjects) ? payload.subjects : []);
-
-        state.allSubjects = list;
-        populateSelect(list);
-
-        if (list.length > 0) {
-          renderClassic(list[0], 0);
-          statusText.textContent = `已載入（共 ${list.length} 科）`;
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
         } else {
-          reader.innerHTML = `<p class="status">目前沒有可顯示的經典。</p>`;
-          statusText.textContent = "無資料";
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(field.trim());
+            field = "";
+          } else if (ch === "\r" && next === "\n") {
+            row.push(field.trim());
+            rows.push(row);
+            row = [];
+            field = "";
+            i++;
+          } else if (ch === "\n" || ch === "\r") {
+            row.push(field.trim());
+            rows.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += ch;
+          }
         }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field.trim());
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    // 依常見欄名彈性對應試算表欄位
+    function mapRowsToClassics(rows) {
+      if (!rows || rows.length < 2) return [];
+      const headers = rows[0].map((h) => h.replace(/\s+/g, "").toLowerCase());
+
+      const findIndex = (candidates) => {
+        for (const key of candidates) {
+          const idx = headers.findIndex((h) => h.includes(key));
+          if (idx !== -1) return idx;
+        }
+        return -1;
+      };
+
+      const idxId = findIndex(["編號", "項次", "no", "id"]);
+      const idxCode = findIndex(["代號", "code", "slug"]);
+      const idxTitle = findIndex(["科目名稱", "經典名稱", "名稱", "title", "name"]);
+      const idxCategory = findIndex(["分類", "類別", "category"]);
+      const idxPdf = findIndex(["注音pdf", "pdf連結", "pdf"]);
+      const idxLesson = findIndex(["聖訓學習", "學習聖訓", "聖訓連結", "lesson"]);
+      const idxJson = findIndex(["json", "單科json"]);
+      const idxStatus = findIndex(["狀態", "完成狀態", "status"]);
+
+      return rows
+        .slice(1)
+        .filter((r) => r.some((cell) => cell !== ""))
+        .map((r, index) => {
+          const title = idxTitle !== -1 ? r[idxTitle] || "" : "";
+          const category = idxCategory !== -1 ? r[idxCategory] || "未分類" : "未分類";
+          const code = idxCode !== -1 ? r[idxCode] || "" : "";
+          const id = idxId !== -1 && r[idxId] ? r[idxId] : String(index + 1);
+          const pdfUrl = idxPdf !== -1 ? r[idxPdf] || "" : "";
+          const lessonUrl = idxLesson !== -1 ? r[idxLesson] || "" : "";
+          const jsonUrl = idxJson !== -1 ? r[idxJson] || "" : "";
+          const status = idxStatus !== -1 ? r[idxStatus] || "" : "";
+
+          return {
+            id,
+            code,
+            title,
+            category,
+            pdfUrl,
+            lessonUrl,
+            jsonUrl,
+            status
+          };
+        })
+        .filter((item) => item.title !== "");
+    }
+
+    function isValidUrl(url) {
+      return /^https?:\/\//i.test((url || "").trim());
+    }
+
+    function renderCategories() {
+      const cats = ["全部"];
+      const seen = new Set(cats);
+      for (const item of allClassics) {
+        const c = item.category || "未分類";
+        if (!seen.has(c)) {
+          seen.add(c);
+          cats.push(c);
+        }
+      }
+
+      els.categoryBar.innerHTML = "";
+      cats.forEach((cat) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cat-btn" + (cat === selectedCategory ? " active" : "");
+        btn.textContent = cat;
+        btn.addEventListener("click", () => {
+          selectedCategory = cat;
+          renderCategories();
+          renderGrid();
+        });
+        els.categoryBar.appendChild(btn);
+      });
+    }
+
+    function getFilteredClassics() {
+      const q = searchQuery.trim().toLowerCase();
+      return allClassics.filter((item) => {
+        const matchCat =
+          selectedCategory === "全部" || (item.category || "未分類") === selectedCategory;
+        const matchQuery =
+          !q ||
+          item.title.toLowerCase().includes(q) ||
+          item.code.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q) ||
+          String(item.id).toLowerCase().includes(q);
+        return matchCat && matchQuery;
+      });
+    }
+
+    function selectClassic(item) {
+      selectedId = `${item.id}-${item.title}`;
+      els.detailBox.classList.add("active");
+      els.detailTitle.textContent = item.title;
+
+      const tags = [
+        `分類：${item.category || "未分類"}`,
+        item.id ? `編號：${item.id}` : "",
+        item.code ? `代號：${item.code}` : "",
+        item.status ? `狀態：${item.status}` : ""
+      ].filter(Boolean);
+
+      els.detailTags.innerHTML = tags
+        .map((t) => `<span class="tag">${escapeHTML(t)}</span>`)
+        .join("");
+
+      const notices = [];
+
+      if (isValidUrl(item.pdfUrl)) {
+        els.pdfBtn.href = item.pdfUrl.trim();
+        els.pdfBtn.setAttribute("aria-disabled", "false");
+      } else {
+        els.pdfBtn.href = "#";
+        els.pdfBtn.setAttribute("aria-disabled", "true");
+        notices.push("此科尚無有效的「注音 PDF 連結」，可至來源試算表補填。");
+      }
+
+      // 優先使用「聖訓學習連結」；若未填但有「jsonUrl」，可先導向該 JSON 檔連結
+      const targetLessonUrl = isValidUrl(item.lessonUrl)
+        ? item.lessonUrl.trim()
+        : isValidUrl(item.jsonUrl)
+        ? item.jsonUrl.trim()
+        : "";
+
+      if (targetLessonUrl) {
+        els.lessonBtn.href = targetLessonUrl;
+        els.lessonBtn.setAttribute("aria-disabled", "false");
+      } else {
+        els.lessonBtn.href = "#";
+        els.lessonBtn.setAttribute("aria-disabled", "true");
+        notices.push("此科尚無有效的「聖訓學習連結」，可至來源試算表補填。");
+      }
+
+      if (notices.length > 0) {
+        els.detailNotice.textContent = notices.join(" ");
+        els.detailNotice.classList.add("show");
+      } else {
+        els.detailNotice.textContent = "";
+        els.detailNotice.classList.remove("show");
+      }
+
+      renderGrid();
+      els.detailBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function renderGrid() {
+      const list = getFilteredClassics();
+      els.countText.textContent = `顯示 ${list.length} / ${allClassics.length} 科`;
+      els.classicsGrid.innerHTML = "";
+
+      if (list.length === 0) {
+        els.classicsGrid.innerHTML = `<div class="panel">找不到符合條件的經典，請試試其他關鍵字或切換分類。</div>`;
+        return;
+      }
+
+      list.forEach((item) => {
+        const card = document.createElement("article");
+        const uniqueKey = `${item.id}-${item.title}`;
+        card.className = "card" + (uniqueKey === selectedId ? " selected" : "");
+        card.innerHTML = `
+          <div>
+            <div class="card-cat">${escapeHTML(item.category || "未分類")}</div>
+            <h3 class="card-title">${escapeHTML(item.title)}</h3>
+            <div class="card-sub">
+              ${item.id ? `編號 ${escapeHTML(item.id)}` : ""}
+              ${item.code ? ` · ${escapeHTML(item.code)}` : ""}
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline">進入經典</button>
+        `;
+
+        card.addEventListener("click", () => selectClassic(item));
+        card.querySelector("button").addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectClassic(item);
+        });
+
+        els.classicsGrid.appendChild(card);
+      });
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
+    }
+
+    async function loadClassics() {
+      els.statusText.textContent = "正在從 Google 試算表讀取經典清單...";
+      try {
+        const res = await fetch(CSV_URL, { cache: "no-store" });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const csvText = await res.text();
+        const rows = parseCSV(csvText);
+        allClassics = mapRowsToClassics(rows);
+        renderCategories();
+        renderGrid();
+        els.statusText.textContent = "已連線至讀經會考資料管理試算表";
       } catch (err) {
-        console.error("載入失敗：", err);
-        subjectSelect.innerHTML = `<option value="">無法載入科目清單</option>`;
-        reader.innerHTML = `<p class="status">讀取經文失敗，請稍後再試。</p>`;
-        statusText.textContent = "載入失敗";
+        els.statusText.textContent = "無法直接讀取試算表（請確認試算表已設為「知道連結的任何人皆可檢視」）";
+        els.classicsGrid.innerHTML = `
+          <div class="panel">
+            <p style="margin-top:0;"><strong>讀取提醒：</strong>目前無法取得試算表 CSV 資料（${escapeHTML(err.message)}）。</p>
+            <p style="margin-bottom:0;">請先點選右上角「開啟來源試算表」，確認共用權限已開放檢視後，再按「重新整理清單」。</p>
+          </div>
+        `;
       }
     }
 
-    function renderClassic(item, idx = 0) {
-      if (!item) {
-        reader.innerHTML = `<p class="status">請先查詢或選擇一部經典開始閱讀。</p>`;
-        return;
-      }
-
-      const title = getSubjectTitle(item, idx);
-      const pdfInfo = getLinkInfo(item, "pdf");
-      const xunInfo = getLinkInfo(item, "xun");
-
-      const pdfHtml = pdfInfo.url
-        ? `<a class="link-chip" href="${pdfInfo.url}" target="_blank" rel="noopener noreferrer">注音PDF連結</a>`
-        : `<span class="link-pending">注音PDF連結（${pdfInfo.pendingText}）</span>`;
-
-      const xunHtml = xunInfo.url
-        ? `<a class="link-chip" href="${xunInfo.url}" target="_blank" rel="noopener noreferrer">學習聖訓連結</a>`
-        : `<span class="link-pending">學習聖訓連結（${xunInfo.pendingText}）</span>`;
-
-      const rawSections = Array.isArray(item.sections)
-        ? item.sections
-        : (Array.isArray(item.chapters) ? item.chapters : []);
-
-      let bodyHtml = "";
-      if (rawSections.length > 0) {
-        bodyHtml = rawSections.map(sec => {
-          const secName = (sec && (sec.name || sec.title)) ? (sec.name || sec.title) : "";
-          const heading = secName
-            ? `<h2 class="chapter-title">${sec.label ? sec.label + "・" : ""}${secName}</h2>`
-            : "";
-          const paras = extractParagraphs(sec)
-            .map(p => `<p class="para">${p}</p>`)
-            .join("");
-          return heading + paras;
-        }).join("");
-      } else {
-        const directParas = extractParagraphs(item);
-        bodyHtml = directParas.map(p => `<p class="para">${p}</p>`).join("");
-      }
-
-      if (!bodyHtml.trim()) {
-        bodyHtml = `<p class="status">此科目目前尚無經文內文，可先點選上方連結或查詢其他科目。</p>`;
-      }
-
-      reader.innerHTML = `
-        <div class="classic-header">
-          <h2 class="classic-title">${title}</h2>
-          <div class="link-bar">${pdfHtml}${xunHtml}</div>
-        </div>
-        ${bodyHtml}
-      `;
-    }
-
-    function runSearch() {
-      const kw = searchInput.value.trim().toLowerCase();
-      if (!kw) {
-        populateSelect(state.allSubjects);
-        if (state.allSubjects.length > 0) {
-          renderClassic(state.allSubjects[0], 0);
-          statusText.textContent = `已顯示全部（共 ${state.allSubjects.length} 科）`;
-        }
-        return;
-      }
-
-      const matched = state.allSubjects.filter(item =>
-        JSON.stringify(item).toLowerCase().includes(kw)
-      );
-
-      populateSelect(matched);
-      if (matched.length > 0) {
-        renderClassic(matched[0], 0);
-        statusText.textContent = `查詢「${searchInput.value.trim()}」找到 ${matched.length} 筆`;
-      } else {
-        reader.innerHTML = `<p class="status">找不到與「${searchInput.value.trim()}」相符的經典。</p>`;
-        statusText.textContent = "查無結果";
-      }
-    }
-
-    document.getElementById("searchBtn").addEventListener("click", runSearch);
-    document.getElementById("clearSearchBtn").addEventListener("click", () => {
-      searchInput.value = "";
-      runSearch();
-    });
-    searchInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") runSearch();
+    els.searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderGrid();
     });
 
-    subjectSelect.addEventListener("change", (e) => {
-      if (e.target.value !== "") {
-        const item = state.byIndex.get(e.target.value);
-        renderClassic(item, Number(e.target.value) || 0);
-      }
+    els.clearSearchBtn.addEventListener("click", () => {
+      searchQuery = "";
+      els.searchInput.value = "";
+      renderGrid();
     });
 
-    loadSubjects();
+    els.closeDetailBtn.addEventListener("click", () => {
+      els.detailBox.classList.remove("active");
+      selectedId = null;
+      renderGrid();
+    });
+
+    els.reloadBtn.addEventListener("click", loadClassics);
+
+    loadClassics();
   </script>
 </body>
 </html>
