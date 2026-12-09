@@ -89,6 +89,9 @@
       border-color: var(--accent);
       font-weight: 600;
     }
+    body.high-contrast button.primary {
+      color: #121212;
+    }
     button.small-btn {
       font-size: 14px;
       padding: 4px 10px;
@@ -96,6 +99,32 @@
     }
     input[type="search"] { flex: 1; min-width: 180px; }
     select { flex: 1; min-width: 200px; font-weight: 600; }
+
+    /* 模式切換標籤列 */
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mode-tab {
+      flex: 1;
+      text-align: center;
+      font-weight: 600;
+      background: var(--soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      transition: all 0.2s ease;
+    }
+    .mode-tab.active {
+      background: var(--accent);
+      color: #FFF;
+      border-color: var(--accent);
+    }
+    body.high-contrast .mode-tab.active {
+      color: #121212;
+    }
 
     .sec-nav-box {
       padding-top: 12px;
@@ -206,6 +235,73 @@
     .para:last-child { margin-bottom: 0; }
     .muted { color: var(--muted); font-size: 15px; }
 
+    /* 測驗專屬樣式 */
+    .quiz-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+    .quiz-meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      border-bottom: 2px solid var(--border);
+      font-size: 16px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .hint-card {
+      background: var(--soft);
+      border-left: 4px solid var(--accent);
+      padding: 18px 20px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+    .blank-slot {
+      display: inline-block;
+      min-width: 76px;
+      padding: 0 8px;
+      margin: 2px 3px;
+      border-bottom: 2px solid var(--accent);
+      background: var(--accent-soft);
+      color: transparent;
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.18s ease;
+    }
+    .blank-slot.revealed {
+      color: var(--accent);
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      font-weight: 700;
+    }
+    .quiz-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    .quiz-actions button {
+      flex: 1;
+      min-width: 130px;
+    }
+    button.mastered-btn {
+      background: #2E6F40;
+      color: #FFF;
+      border-color: #2E6F40;
+      font-weight: 600;
+    }
+
     @media (min-width: 768px) {
       .wrap {
         max-width: 920px;
@@ -236,6 +332,13 @@
     </div>
 
     <div class="box">
+      <!-- 模式切換標籤 -->
+      <div class="mode-tabs">
+        <button type="button" class="mode-tab active" data-mode="read">📖 經文閱讀</button>
+        <button type="button" class="mode-tab" data-mode="oral">🎲 隨機抽考</button>
+        <button type="button" class="mode-tab" data-mode="fill">✍️ 填空測驗</button>
+      </div>
+
       <div class="row">
         <label for="qInput">查詢經典：</label>
         <input id="qInput" type="search" placeholder="輸入經典名稱、編號或分類…" />
@@ -248,6 +351,7 @@
         <span id="status" class="muted"></span>
       </div>
 
+      <!-- 閱讀模式工具列 -->
       <div id="secNavBox" class="sec-nav-box">
         <div class="row" id="secJumpRow" style="display: none;">
           <label for="secSelect">跳轉段落：</label>
@@ -260,10 +364,43 @@
         </div>
         <div id="paraSearchHits" class="hit-panel" style="display: none;"></div>
       </div>
+
+      <!-- 測驗模式工具列 -->
+      <div id="quizFilterBar" class="quiz-filter-bar" style="display: none;">
+        <label for="quizSecSelect">測驗範圍：</label>
+        <select id="quizSecSelect" style="min-width: 160px;">
+          <option value="ALL">全部篇章混抽</option>
+        </select>
+
+        <span id="fillRatioWrap" style="display: none; align-items: center; gap: 6px;">
+          <label for="fillRatioSelect">挖空比例：</label>
+          <select id="fillRatioSelect" style="min-width: 120px;">
+            <option value="0.3">基礎 (30%)</option>
+            <option value="0.5">進階 (50%)</option>
+          </select>
+        </span>
+
+        <span id="quizPoolCount" class="muted" style="margin-left: auto;"></span>
+      </div>
     </div>
 
+    <!-- 經文閱讀容器 -->
     <article id="reader" class="reader">
       <p class="muted">載入中…</p>
+    </article>
+
+    <!-- 抽考與填空測驗容器 -->
+    <article id="quizPanel" class="reader" style="display: none;">
+      <div class="quiz-meta-bar">
+        <span id="quizMetaTitle">請先選擇經典</span>
+        <span id="quizMetaChapter"></span>
+      </div>
+      <div id="quizBody"></div>
+      <div class="quiz-actions">
+        <button id="nextQuizBtn" class="primary" type="button">🎲 抽下一題</button>
+        <button id="toggleQuizAnsBtn" type="button">👁️ 顯示完整經文</button>
+        <button id="masterQuizBtn" class="mastered-btn" type="button">✅ 已背熟（移出）</button>
+      </div>
     </article>
   </div>
 
@@ -282,25 +419,48 @@
       all: [],
       list: [],
       cache: new Map(),
-      currentSectionsMeta: []
+      currentSectionsMeta: [],
+      mode: "read", // 'read' | 'oral' | 'fill'
+      currentBookTitle: "",
+      quizPool: [],
+      masteredIds: new Set(),
+      currentQuestion: null,
+      quizAnswerShown: false
     };
 
     const qInput = document.getElementById("qInput");
     const pickSelect = document.getElementById("pickSelect");
     const reader = document.getElementById("reader");
+    const quizPanel = document.getElementById("quizPanel");
     const statusEl = document.getElementById("status");
+    const secNavBox = document.getElementById("secNavBox");
     const secJumpRow = document.getElementById("secJumpRow");
     const secSelect = document.getElementById("secSelect");
     const paraSearchInput = document.getElementById("paraSearchInput");
     const clearParaSearchBtn = document.getElementById("clearParaSearchBtn");
     const paraSearchHits = document.getElementById("paraSearchHits");
 
+    const quizFilterBar = document.getElementById("quizFilterBar");
+    const quizSecSelect = document.getElementById("quizSecSelect");
+    const fillRatioWrap = document.getElementById("fillRatioWrap");
+    const fillRatioSelect = document.getElementById("fillRatioSelect");
+    const quizPoolCount = document.getElementById("quizPoolCount");
+    const quizMetaTitle = document.getElementById("quizMetaTitle");
+    const quizMetaChapter = document.getElementById("quizMetaChapter");
+    const quizBody = document.getElementById("quizBody");
+    const toggleQuizAnsBtn = document.getElementById("toggleQuizAnsBtn");
+
+    function applyFontSize() {
+      reader.style.fontSize = `${state.size}px`;
+      quizPanel.style.fontSize = `${state.size}px`;
+    }
+
     function loadPrefs() {
       try {
         const savedSize = Number(localStorage.getItem(STORAGE_KEYS.size) || "");
         if (savedSize >= 18 && savedSize <= 36) {
           state.size = savedSize;
-          reader.style.fontSize = `${state.size}px`;
+          applyFontSize();
         }
         if (localStorage.getItem(STORAGE_KEYS.contrast) === "1") {
           document.body.classList.add("high-contrast");
@@ -361,12 +521,12 @@
 
     document.getElementById("fontDown").onclick = () => {
       state.size = Math.max(18, state.size - 2);
-      reader.style.fontSize = `${state.size}px`;
+      applyFontSize();
       savePrefs();
     };
     document.getElementById("fontUp").onclick = () => {
       state.size = Math.min(36, state.size + 2);
-      reader.style.fontSize = `${state.size}px`;
+      applyFontSize();
       savePrefs();
     };
     document.getElementById("contrastBtn").onclick = () => {
@@ -540,10 +700,10 @@
 
     function escapeHtml(str) {
       return String(str || "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """);
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function highlightKeyword(text, kw) {
@@ -646,6 +806,195 @@
       paraSearchHits.innerHTML = "";
     };
 
+    /* ================= 抽考與填空測驗邏輯 ================= */
+
+    function initQuizSetup(bookTitle, sectionsMeta) {
+      state.currentBookTitle = bookTitle;
+      state.masteredIds.clear();
+      quizSecSelect.innerHTML = `<option value="ALL">全部篇章混抽</option>` +
+        sectionsMeta.map((m, i) => `<option value="${i}">${escapeHtml(m.label)}</option>`).join("");
+      buildQuizPool();
+    }
+
+    function buildQuizPool() {
+      const filterVal = quizSecSelect.value;
+      const pool = [];
+
+      state.currentSectionsMeta.forEach((sec, sIdx) => {
+        if (filterVal !== "ALL" && String(sIdx) !== filterVal) return;
+
+        // 檢查是否包含「第X章」結構（如《孟子》、《論語》）
+        const hasChapterMarkers = sec.paras.some(p => /^第[一二三四五六七八九十百零0-9]+章$/.test(p.trim()));
+
+        if (hasChapterMarkers) {
+          let currentChapter = "序文";
+          let buffer = [];
+          sec.paras.forEach(p => {
+            const trimmed = p.trim();
+            if (/^第[一二三四五六七八九十百零0-9]+章$/.test(trimmed)) {
+              if (buffer.length > 0) {
+                pool.push({
+                  uid: `${sIdx}-${currentChapter}`,
+                  book: state.currentBookTitle,
+                  section: sec.label,
+                  chapter: currentChapter,
+                  lines: buffer
+                });
+              }
+              currentChapter = trimmed;
+              buffer = [];
+            } else {
+              buffer.push(trimmed);
+            }
+          });
+          if (buffer.length > 0) {
+            pool.push({
+              uid: `${sIdx}-${currentChapter}`,
+              book: state.currentBookTitle,
+              section: sec.label,
+              chapter: currentChapter,
+              lines: buffer
+            });
+          }
+        } else {
+          // 無「第X章」的經典（如《心經》、《弟子規》），每段或整節作為一題
+          if (sec.paras.length > 0) {
+            sec.paras.forEach((p, pIdx) => {
+              pool.push({
+                uid: `${sIdx}-p${pIdx}`,
+                book: state.currentBookTitle,
+                section: sec.label,
+                chapter: `第 ${pIdx + 1} 段`,
+                lines: [p.trim()]
+              });
+            });
+          }
+        }
+      });
+
+      state.quizPool = pool;
+      pickNextQuizQuestion();
+    }
+
+    function pickNextQuizQuestion() {
+      const available = state.quizPool.filter(q => !state.masteredIds.has(q.uid));
+      quizPoolCount.textContent = `剩餘題數：${available.length} / ${state.quizPool.length}`;
+
+      if (state.quizPool.length === 0) {
+        quizMetaTitle.textContent = state.currentBookTitle || "無資料";
+        quizMetaChapter.textContent = "";
+        quizBody.innerHTML = `<p class="muted">此經典目前尚無可出題的經文內容。</p>`;
+        state.currentQuestion = null;
+        return;
+      }
+
+      if (available.length === 0) {
+        quizMetaTitle.textContent = state.currentBookTitle;
+        quizMetaChapter.textContent = "全部過關";
+        quizBody.innerHTML = `
+          <div class="hint-card">
+            <p class="para">🎉 恭喜！本輪題庫已全部背熟過關！</p>
+            <button type="button" class="primary" onclick="resetQuizProgress()">🔄 重新開始本輪測驗</button>
+          </div>
+        `;
+        state.currentQuestion = null;
+        return;
+      }
+
+      state.currentQuestion = available[Math.floor(Math.random() * available.length)];
+      state.quizAnswerShown = false;
+      renderQuizQuestion();
+    }
+
+    window.resetQuizProgress = function() {
+      state.masteredIds.clear();
+      pickNextQuizQuestion();
+    };
+
+    function renderQuizQuestion() {
+      const q = state.currentQuestion;
+      if (!q) return;
+
+      quizMetaTitle.textContent = `${q.book} ・ ${q.section}`;
+      quizMetaChapter.textContent = q.chapter;
+      toggleQuizAnsBtn.textContent = state.quizAnswerShown ? "🙈 隱藏答案" : "👁️ 顯示完整經文";
+
+      if (state.mode === "oral") {
+        // 隨機抽考模式：顯示首句起頭，隱藏其餘經文
+        const rawFirst = q.lines[0] || "";
+        const matchFirst = rawFirst.match(/^[^。！？；]+[。！？；]?/);
+        const firstSentence = matchFirst ? matchFirst[0] : rawFirst;
+
+        if (!state.quizAnswerShown) {
+          quizBody.innerHTML = `
+            <div class="hint-card">
+              <div class="muted" style="margin-bottom: 6px;">【起頭提示】</div>
+              <p class="para" style="font-weight: 700; color: var(--accent);">${escapeHtml(firstSentence)}</p>
+            </div>
+            <p class="muted">請接續背誦後續經文，背完後點擊下方「顯示完整經文」核對。</p>
+          `;
+        } else {
+          quizBody.innerHTML = q.lines.map(l => `<p class="para">${escapeHtml(l)}</p>`).join("");
+        }
+      } else if (state.mode === "fill") {
+        // 填空測驗模式：依標點切分短句並隨機挖空
+        const ratio = parseFloat(fillRatioSelect.value || "0.3");
+        quizBody.innerHTML = q.lines.map(line => {
+          const clauses = line.split(/([，。；？！：「」『』、])/).filter(Boolean);
+          const htmlLine = clauses.map(part => {
+            if (/^[，。；？！：「」『』、]+$/.test(part) || part.trim().length < 2) {
+              return escapeHtml(part);
+            }
+            const shouldHide = !state.quizAnswerShown && (Math.random() < ratio);
+            if (shouldHide) {
+              return `<span class="blank-slot" title="點擊揭曉此句" onclick="this.classList.toggle('revealed')">${escapeHtml(part)}</span>`;
+            }
+            return escapeHtml(part);
+          }).join("");
+          return `<p class="para">${htmlLine}</p>`;
+        }).join("") + `<p class="muted" style="margin-top: 12px;">💡 提示：直接點擊空白底線框格，可單獨顯示該句答案。</p>`;
+      }
+    }
+
+    function switchAppMode(newMode) {
+      state.mode = newMode;
+      document.querySelectorAll(".mode-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-mode") === newMode);
+      });
+
+      if (newMode === "read") {
+        secNavBox.style.display = "block";
+        quizFilterBar.style.display = "none";
+        reader.style.display = "block";
+        quizPanel.style.display = "none";
+      } else {
+        secNavBox.style.display = "none";
+        quizFilterBar.style.display = "flex";
+        fillRatioWrap.style.display = (newMode === "fill") ? "inline-flex" : "none";
+        reader.style.display = "none";
+        quizPanel.style.display = "block";
+        renderQuizQuestion();
+      }
+    }
+
+    document.querySelectorAll(".mode-tab").forEach(btn => {
+      btn.onclick = () => switchAppMode(btn.getAttribute("data-mode"));
+    });
+    quizSecSelect.onchange = buildQuizPool;
+    fillRatioSelect.onchange = renderQuizQuestion;
+    document.getElementById("nextQuizBtn").onclick = pickNextQuizQuestion;
+    toggleQuizAnsBtn.onclick = () => {
+      state.quizAnswerShown = !state.quizAnswerShown;
+      renderQuizQuestion();
+    };
+    document.getElementById("masterQuizBtn").onclick = () => {
+      if (!state.currentQuestion) return;
+      state.masteredIds.add(state.currentQuestion.uid);
+      pickNextQuizQuestion();
+    };
+
+    /* ================= 經典載入與渲染主程式 ================= */
+
     async function showItem(item, { persist = true } = {}) {
       paraSearchInput.value = "";
       paraSearchHits.style.display = "none";
@@ -654,6 +1003,7 @@
 
       if (!item) {
         reader.innerHTML = `<p class="muted">查無符合的經典。</p>`;
+        initQuizSetup("", []);
         return;
       }
       if (persist) saveCurrentBook(item);
@@ -702,6 +1052,7 @@
       }
 
       setupSectionNav(sectionsMeta);
+      initQuizSetup(item.title, sectionsMeta);
 
       reader.innerHTML = `
         <div class="head">
