@@ -27,6 +27,7 @@
       --border: #3C3C3C;
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
       background: var(--bg);
@@ -88,8 +89,44 @@
       border-color: var(--accent);
       font-weight: 600;
     }
-    input[type="search"] { flex: 1; min-width: 200px; }
-    select { flex: 1; min-width: 220px; font-weight: 600; }
+    button.small-btn {
+      font-size: 14px;
+      padding: 4px 10px;
+      border-radius: 7px;
+    }
+    input[type="search"] { flex: 1; min-width: 180px; }
+    select { flex: 1; min-width: 200px; font-weight: 600; }
+
+    .sec-nav-box {
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+    .hit-panel {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      font-size: 15px;
+    }
+    .hit-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .hit-item:last-child { border-bottom: none; }
+    .hit-text { flex: 1; line-height: 1.6; }
+    mark {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+
     .reader {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -147,8 +184,14 @@
       border-radius: 14px;
       padding: 24px 26px;
       margin-bottom: 18px;
+      scroll-margin-top: 20px;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
     }
     .sec:last-child { margin-bottom: 0; }
+    .sec.sec-highlight {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
     .sec-title {
       margin: 0 0 16px;
       font-size: calc(var(--size) * 1.06);
@@ -169,9 +212,14 @@
       }
       .reader {
         padding: 34px 36px;
+        font-size: calc(var(--size) * 0.85);
       }
       .sec {
         padding: 26px 30px;
+      }
+      .para {
+        line-height: 1.85;
+        letter-spacing: 0.03em;
       }
     }
   </style>
@@ -190,7 +238,7 @@
     <div class="box">
       <div class="row">
         <label for="qInput">查詢經典：</label>
-        <input id="qInput" type="search" placeholder="輸入經典名稱、編號…" />
+        <input id="qInput" type="search" placeholder="輸入經典名稱、編號或分類…" />
         <button id="qBtn" class="primary" type="button">查詢</button>
         <button id="resetBtn" type="button">全部</button>
       </div>
@@ -198,6 +246,19 @@
         <label for="pickSelect">選擇經典：</label>
         <select id="pickSelect"><option value="">載入中…</option></select>
         <span id="status" class="muted"></span>
+      </div>
+
+      <div id="secNavBox" class="sec-nav-box">
+        <div class="row" id="secJumpRow" style="display: none;">
+          <label for="secSelect">跳轉段落：</label>
+          <select id="secSelect"></select>
+        </div>
+        <div class="row">
+          <label for="paraSearchInput">篇內搜尋：</label>
+          <input id="paraSearchInput" type="search" placeholder="搜尋本篇經文字句（如：大同、清靜、孝）…" />
+          <button id="clearParaSearchBtn" type="button">清除</button>
+        </div>
+        <div id="paraSearchHits" class="hit-panel" style="display: none;"></div>
       </div>
     </div>
 
@@ -216,11 +277,23 @@
       contrast: "dujing_high_contrast_v1"
     };
 
-    const state = { size: 24, all: [], list: [], cache: new Map() };
+    const state = {
+      size: 24,
+      all: [],
+      list: [],
+      cache: new Map(),
+      currentSectionsMeta: []
+    };
+
     const qInput = document.getElementById("qInput");
     const pickSelect = document.getElementById("pickSelect");
     const reader = document.getElementById("reader");
     const statusEl = document.getElementById("status");
+    const secJumpRow = document.getElementById("secJumpRow");
+    const secSelect = document.getElementById("secSelect");
+    const paraSearchInput = document.getElementById("paraSearchInput");
+    const clearParaSearchBtn = document.getElementById("clearParaSearchBtn");
+    const paraSearchHits = document.getElementById("paraSearchHits");
 
     function loadPrefs() {
       try {
@@ -417,6 +490,9 @@
         (isDesktop && Array.isArray(sec.desktopParagraphs) && sec.desktopParagraphs.length
           ? sec.desktopParagraphs
           : null) ||
+        (!isDesktop && Array.isArray(sec.mobileParagraphs) && sec.mobileParagraphs.length
+          ? sec.mobileParagraphs
+          : null) ||
         sec.paragraphs ||
         sec.items ||
         sec.contents ||
@@ -462,7 +538,120 @@
       );
     }
 
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
+    }
+
+    function highlightKeyword(text, kw) {
+      const safe = escapeHtml(text);
+      if (!kw) return safe;
+      const escapedKw = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return safe.replace(new RegExp(`(${escapedKw})`, "gi"), "<mark>$1</mark>");
+    }
+
+    function jumpToSection(domId) {
+      const el = document.getElementById(domId);
+      if (!el) return;
+      document.querySelectorAll(".sec.sec-highlight").forEach(n => n.classList.remove("sec-highlight"));
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      el.classList.add("sec-highlight");
+      setTimeout(() => el.classList.remove("sec-highlight"), 1800);
+    }
+
+    function setupSectionNav(sectionsMeta) {
+      state.currentSectionsMeta = sectionsMeta;
+      if (sectionsMeta.length > 1) {
+        secJumpRow.style.display = "flex";
+        secSelect.innerHTML =
+          `<option value="">— 請選擇要跳轉的段落（共 ${sectionsMeta.length} 節）—</option>` +
+          sectionsMeta.map((m, i) => `<option value="${m.domId}">${i + 1}. ${escapeHtml(m.label)}</option>`).join("");
+        secSelect.value = "";
+      } else {
+        secJumpRow.style.display = "none";
+        secSelect.innerHTML = "";
+      }
+    }
+
+    function runParaSearch(autoJumpFirst = false) {
+      const kw = paraSearchInput.value.trim();
+      if (!kw) {
+        paraSearchHits.style.display = "none";
+        paraSearchHits.innerHTML = "";
+        return;
+      }
+      const lowerKw = kw.toLowerCase();
+      const matches = [];
+      state.currentSectionsMeta.forEach((sec, sIdx) => {
+        sec.paras.forEach((p, pIdx) => {
+          if (p.toLowerCase().includes(lowerKw)) {
+            matches.push({
+              domId: sec.domId,
+              secLabel: sec.label,
+              secIndex: sIdx + 1,
+              paraIndex: pIdx + 1,
+              text: p
+            });
+          }
+        });
+      });
+
+      paraSearchHits.style.display = "block";
+      if (!matches.length) {
+        paraSearchHits.innerHTML = `<div class="muted">本篇找不到包含「${escapeHtml(kw)}」的段落。</div>`;
+        return;
+      }
+
+      if (autoJumpFirst && matches[0]) {
+        jumpToSection(matches[0].domId);
+      }
+
+      const maxShow = 15;
+      const itemsHtml = matches.slice(0, maxShow).map(m => {
+        const snippet = m.text.length > 52 ? `${m.text.slice(0, 52)}…` : m.text;
+        return `
+          <div class="hit-item">
+            <div class="hit-text">
+              <span class="muted">[${escapeHtml(m.secLabel)}・第${m.paraIndex}句]</span><br/>
+              ${highlightKeyword(snippet, kw)}
+            </div>
+            <button type="button" class="small-btn" data-jump="${m.domId}">前往</button>
+          </div>
+        `;
+      }).join("");
+
+      const moreNote = matches.length > maxShow
+        ? `<div class="muted" style="margin-top:6px;">共 ${matches.length} 筆符合，僅顯示前 ${maxShow} 筆。</div>`
+        : `<div class="muted" style="margin-top:6px;">共找到 ${matches.length} 筆符合。</div>`;
+
+      paraSearchHits.innerHTML = itemsHtml + moreNote;
+      paraSearchHits.querySelectorAll("button[data-jump]").forEach(btn => {
+        btn.onclick = () => jumpToSection(btn.getAttribute("data-jump"));
+      });
+    }
+
+    secSelect.onchange = e => {
+      if (e.target.value) jumpToSection(e.target.value);
+    };
+    paraSearchInput.oninput = () => runParaSearch(false);
+    paraSearchInput.onkeydown = e => {
+      if (e.key === "Enter") runParaSearch(true);
+    };
+    clearParaSearchBtn.onclick = () => {
+      paraSearchInput.value = "";
+      paraSearchHits.style.display = "none";
+      paraSearchHits.innerHTML = "";
+    };
+
     async function showItem(item, { persist = true } = {}) {
+      paraSearchInput.value = "";
+      paraSearchHits.style.display = "none";
+      paraSearchHits.innerHTML = "";
+      setupSectionNav([]);
+
       if (!item) {
         reader.innerHTML = `<p class="muted">查無符合的經典。</p>`;
         return;
@@ -481,31 +670,43 @@
         : [];
 
       const mainTitleClean = String(item.title || "").replace(/\s+/g, "");
+      const sectionsMeta = [];
 
       let body = "";
       if (sections.length) {
-        body = sections.map(s => {
+        body = sections.map((s, idx) => {
+          const domId = `sec-block-${idx + 1}`;
           const secName = (s && (s.name || s.title)) ? String(s.name || s.title).trim() : "";
           const isSameTitle = secName.replace(/\s+/g, "") === mainTitleClean;
-          const h = (secName && !isSameTitle)
-            ? `<h3 class="sec-title">${s.label ? s.label + "・" : ""}${secName}</h3>`
+          const headingText = (secName && !isSameTitle)
+            ? `${s.label ? s.label + "・" : ""}${secName}`
             : "";
-          const ps = getParas(s).map(p => `<p class="para">${p}</p>`).join("");
-          return `<section class="sec">${h}${ps || `<p class="muted">此章節目前尚無段落內文。</p>`}</section>`;
+          const h = headingText ? `<h3 class="sec-title">${escapeHtml(headingText)}</h3>` : "";
+          const paras = getParas(s);
+          sectionsMeta.push({
+            domId,
+            label: headingText || `第 ${idx + 1} 段`,
+            paras
+          });
+          const ps = paras.map(p => `<p class="para">${escapeHtml(p)}</p>`).join("");
+          return `<section id="${domId}" class="sec">${h}${ps || `<p class="muted">此章節目前尚無段落內文。</p>`}</section>`;
         }).join("");
       } else {
         const ps = obj ? getParas(obj) : [];
         if (ps.length) {
-          body = `<section class="sec">${ps.map(p => `<p class="para">${p}</p>`).join("")}</section>`;
+          sectionsMeta.push({ domId: "sec-block-1", label: "全文", paras: ps });
+          body = `<section id="sec-block-1" class="sec">${ps.map(p => `<p class="para">${escapeHtml(p)}</p>`).join("")}</section>`;
         } else {
           body = `<section class="sec"><p class="muted">此科目目前尚無可顯示的經文內文，正在整理中。</p></section>`;
         }
       }
 
+      setupSectionNav(sectionsMeta);
+
       reader.innerHTML = `
         <div class="head">
           <div class="tag">${item.code ? `編號 ${item.code}` : "經典"}${item.category ? `・${item.category}` : ""}</div>
-          <h2 class="title">${item.title}</h2>
+          <h2 class="title">${escapeHtml(item.title)}</h2>
           <div class="links">${pdfChip}${lessonChip}</div>
         </div>
         ${body}
@@ -521,7 +722,7 @@
       }
       const safeIdx = Math.max(0, Math.min(selectedIndex, rows.length - 1));
       pickSelect.innerHTML = rows
-        .map((r, i) => `<option value="${i}">${r.code ? `${r.code}・` : ""}${r.title}</option>`)
+        .map((r, i) => `<option value="${i}">${r.code ? `${r.code}・` : ""}${escapeHtml(r.title)}</option>`)
         .join("");
       pickSelect.value = String(safeIdx);
     }
