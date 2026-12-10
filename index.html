@@ -432,7 +432,8 @@
     const STORAGE_KEYS = {
       book: "dujing_current_book_v1",
       size: "dujing_font_size_v1",
-      contrast: "dujing_high_contrast_v1"
+      contrast: "dujing_high_contrast_v1",
+      csvCache: "dujing_csv_cache_v1"
     };
 
     const state = {
@@ -610,6 +611,7 @@
         .filter(x => x.title && !x.title.includes("科目名稱"));
     }
 
+    // 精準讀取 ./data/xx.json，減少無效請求以加快速度
     async function loadJson(item) {
       const key = `${item.code}|${item.jsonUrl}`;
       if (state.cache.has(key)) return state.cache.get(key);
@@ -618,46 +620,33 @@
       const pad = num.padStart(2, "0");
       const localCandidates = [
         `./data/${pad}.json`,
-        `./data/${num}.json`,
-        `./data/${item.code}.json`,
-        `./${pad}.json`,
-        `./${num}.json`,
-        `./${item.code}.json`
+        `./data/${num}.json`
       ];
+
       for (const u of localCandidates) {
         try {
           const r = await fetch(u);
           if (!r.ok) continue;
-          const t = (await r.text()).trim();
-          if (t.startsWith("{") || t.startsWith("[")) {
-            const j = JSON.parse(t);
-            state.cache.set(key, j);
-            return j;
-          }
+          const j = await r.json();
+          state.cache.set(key, j);
+          return j;
         } catch (_) {}
       }
 
       if (!item.jsonUrl) return null;
       const id = getDriveId(item.jsonUrl);
-      const urls = id
-        ? [
-            `https://drive.usercontent.google.com/download?id=${id}&export=download`,
-            `https://drive.google.com/uc?export=download&id=${id}`
-          ]
-        : [item.jsonUrl];
+      const driveUrl = id
+        ? `https://drive.usercontent.google.com/download?id=${id}&export=download`
+        : item.jsonUrl;
 
-      for (const u of urls) {
-        try {
-          const r = await fetch(u);
-          if (!r.ok) continue;
-          const t = (await r.text()).trim();
-          if (t.startsWith("{") || t.startsWith("[")) {
-            const j = JSON.parse(t);
-            state.cache.set(key, j);
-            return j;
-          }
-        } catch (_) {}
-      }
+      try {
+        const r = await fetch(driveUrl);
+        if (r.ok) {
+          const j = await r.json();
+          state.cache.set(key, j);
+          return j;
+        }
+      } catch (_) {}
       return null;
     }
 
@@ -721,10 +710,10 @@
 
     function escapeHtml(str) {
       return String(str || "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """);
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function highlightKeyword(text, kw) {
@@ -844,7 +833,6 @@
       state.currentSectionsMeta.forEach((sec, sIdx) => {
         if (filterVal !== "ALL" && String(sIdx) !== filterVal) return;
 
-        // 檢查是否包含「第X章」結構（如《孟子》、《論語》）
         const hasChapterMarkers = sec.paras.some(p => /^第[一二三四五六七八九十百零0-9]+章$/.test(p.trim()));
 
         if (hasChapterMarkers) {
@@ -878,7 +866,6 @@
             });
           }
         } else {
-          // 無「第X章」的經典（如《心經》、《弟子規》），每段或整節作為一題
           if (sec.paras.length > 0) {
             sec.paras.forEach((p, pIdx) => {
               pool.push({
@@ -941,7 +928,6 @@
       toggleQuizAnsBtn.textContent = state.quizAnswerShown ? "🙈 隱藏答案" : "👁️ 顯示完整經文";
 
       if (state.mode === "oral") {
-        // 隨機抽考模式：顯示首句起頭，隱藏其餘經文
         const rawFirst = q.lines[0] || "";
         const matchFirst = rawFirst.match(/^[^。！？；]+[。！？；]?/);
         const firstSentence = matchFirst ? matchFirst[0] : rawFirst;
@@ -958,7 +944,6 @@
           quizBody.innerHTML = q.lines.map(l => `<p class="para">${escapeHtml(l)}</p>`).join("");
         }
       } else if (state.mode === "fill") {
-        // 填空測驗模式：依標點切分短句並隨機挖空
         const ratio = parseFloat(fillRatioSelect.value || "0.3");
         quizBody.innerHTML = q.lines.map(line => {
           const clauses = line.split(/([，。；？！：「」『』、])/).filter(Boolean);
@@ -1075,7 +1060,7 @@
       setupSectionNav(sectionsMeta);
       initQuizSetup(item.title, sectionsMeta);
 
-      // 計算目前經典在列表中的位置，建立底部導覽按鈕
+      // 底部導覽列（上一篇 / 回到頂端 / 下一篇）
       const currentIdx = state.list.indexOf(item);
       const hasPrev = currentIdx > 0;
       const hasNext = currentIdx >= 0 && currentIdx < state.list.length - 1;
@@ -1098,7 +1083,6 @@
         ${footerNavHtml}
       `;
 
-      // 綁定底部按鈕事件
       document.getElementById("backToTopBtn").onclick = () => {
         window.scrollTo({ top: 0, behavior: "smooth" });
       };
@@ -1158,21 +1142,48 @@
       if (item) showItem(item);
     };
 
+    // 啟動時優先讀取本機快取清單（秒開），背景再同步試算表
     (async () => {
+      let hasRenderedFromCache = false;
+
+      try {
+        const cachedCsv = localStorage.getItem(STORAGE_KEYS.csvCache);
+        if (cachedCsv) {
+          state.all = buildRows(cachedCsv);
+          if (state.all.length) {
+            const startIdx = findSavedIndex(state.all);
+            fillList(state.all, startIdx);
+            showItem(state.all[startIdx]);
+            hasRenderedFromCache = true;
+          }
+        }
+      } catch (_) {}
+
       try {
         const res = await fetch(CSV_URL);
-        state.all = buildRows(await res.text());
-        if (state.all.length) {
-          const startIdx = findSavedIndex(state.all);
-          fillList(state.all, startIdx);
-          await showItem(state.all[startIdx]);
-        } else {
+        const freshCsv = await res.text();
+        const freshRows = buildRows(freshCsv);
+
+        if (freshRows.length) {
+          try {
+            localStorage.setItem(STORAGE_KEYS.csvCache, freshCsv);
+          } catch (_) {}
+
+          if (!hasRenderedFromCache || freshRows.length !== state.all.length) {
+            state.all = freshRows;
+            const startIdx = findSavedIndex(state.all);
+            fillList(state.all, startIdx);
+            await showItem(state.all[startIdx]);
+          }
+        } else if (!hasRenderedFromCache) {
           fillList([]);
           reader.innerHTML = `<p class="muted">試算表中沒有科目資料。</p>`;
         }
       } catch (e) {
-        pickSelect.innerHTML = `<option value="">載入失敗</option>`;
-        reader.innerHTML = `<p class="muted">無法讀取試算表，請確認試算表共用權限。</p>`;
+        if (!hasRenderedFromCache) {
+          pickSelect.innerHTML = `<option value="">載入失敗</option>`;
+          reader.innerHTML = `<p class="muted">無法讀取試算表，請確認試算表共用權限。</p>`;
+        }
       }
     })();
   </script>
