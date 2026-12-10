@@ -1060,7 +1060,7 @@
       setupSectionNav(sectionsMeta);
       initQuizSetup(item.title, sectionsMeta);
 
-      // 底部導覽列（上一篇 / 回到頂端 / 下一篇）
+      // 底部導覽列（上一篇 / 回頂端 / 下一篇）
       const currentIdx = state.list.indexOf(item);
       const hasPrev = currentIdx > 0;
       const hasNext = currentIdx >= 0 && currentIdx < state.list.length - 1;
@@ -1068,7 +1068,7 @@
       const footerNavHtml = `
         <div class="reader-footer">
           <button type="button" id="prevBookBtn" ${hasPrev ? "" : "disabled"}>⬅️ 上一篇</button>
-          <button type="button" id="backToTopBtn" class="primary">⬆️ 回到頂端</button>
+          <button type="button" id="backToTopBtn" class="primary">⬆️ 回頂端</button>
           <button type="button" id="nextBookBtn" ${hasNext ? "" : "disabled"}>下一篇 ➡️</button>
         </div>
       `;
