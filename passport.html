@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>先天道院全民讀經會考 — 電子讀經護照 (2023–2032)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #f6f2e9;
+      color: #2c241b;
+    }
+    .font-serif-tc { font-family: 'Noto Serif TC', serif; }
+
+    /* 紙本金黃色護照封面質感 */
+    .passport-cover {
+      background: linear-gradient(145deg, #f3d266 0%, #e6be4c 55%, #d9ae38 100%);
+      box-shadow: 0 18px 35px -12px rgba(92, 67, 14, 0.38), inset 0 1px 0 rgba(255,255,255,0.45);
+    }
+
+    /* 道徽白底無痛去背，融入金黃封面 */
+    .emblem-blend {
+      mix-blend-mode: multiply;
+    }
+
+    /* 朱紅印泥主考官電子方章 */
+    .seal-stamp {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 48px;
+      height: 26px;
+      padding: 0 4px;
+      border: 2px solid #c92a2a;
+      color: #c92a2a;
+      border-radius: 3px;
+      font-family: 'Noto Serif TC', serif;
+      font-weight: 700;
+      font-size: 11px;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      background-color: rgba(201, 42, 42, 0.05);
+      transform: rotate(-3deg);
+      box-shadow: inset 0 0 0 1px rgba(201, 42, 42, 0.2);
+      transition: transform 0.15s ease;
+    }
+    .seal-stamp:hover { transform: rotate(0deg) scale(1.08); }
+
+    /* 待核章 / 報考中標記 */
+    .seal-pending {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 6px;
+      border: 1.5px dashed #b45309;
+      color: #b45309;
+      border-radius: 3px;
+      font-size: 10px;
+      background-color: rgba(245, 158, 11, 0.08);
+    }
+
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      background-color: #fffdf8;
+    }
+    .sticky-col-header {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+      background-color: #efe4c8;
+    }
+    .officer-row { background-color: #fdf5ea; }
+    .officer-row .sticky-col { background-color: #fdf5ea; }
+    .extra-row { background-color: #f4f7f4; }
+    .extra-row .sticky-col { background-color: #f4f7f4; }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+
+  <!-- 頂部導覽與查詢列 -->
+  <header class="bg-[#2c241b] text-[#f8f1dc] sticky top-0 z-40 shadow-md">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="./index.html" class="text-xs px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 transition whitespace-nowrap">
+          ← 返回經典閱讀
+        </a>
+        <h1 class="font-serif-tc font-bold text-lg md:text-xl tracking-wide text-[#f3d266]">
+          電子讀經護照 <span class="text-xs font-sans font-normal text-[#e5dcc5] ml-1">2023–2032</span>
+        </h1>
+      </div>
+
+      <!-- 考生查詢表單 -->
+      <form id="searchForm" class="flex items-center gap-2 w-full md:w-auto">
+        <input
+          id="nameInput"
+          type="text"
+          placeholder="請輸入考生姓名（例：林苡禾）"
+          class="flex-1 md:w-60 px-3 py-1.5 rounded-lg text-sm text-[#2c241b] bg-[#fffdf8] border border-[#d9ae38] focus:outline-none focus:ring-2 focus:ring-[#f3d266]"
+          required
+        />
+        <button
+          id="searchBtn"
+          type="submit"
+          class="px-4 py-1.5 rounded-lg text-sm font-bold bg-[#d9ae38] hover:bg-[#e6be4c] text-[#2c241b] transition whitespace-nowrap cursor-pointer"
+        >
+          查詢護照
+        </button>
+      </form>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 mt-6">
+    <!-- 查詢狀態提示 -->
+    <div id="statusBox" class="hidden mb-4 px-4 py-3 rounded-xl text-sm font-medium"></div>
+
+    <!-- 分頁切換 -->
+    <nav class="flex flex-wrap gap-2 mb-6 border-b border-[#dfd3b6] pb-3">
+      <button onclick="switchTab('cover')" id="tab-cover" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold bg-[#2c241b] text-[#f3d266] transition cursor-pointer">
+        護照封面與基本資料
+      </button>
+      <button onclick="switchTab('table')" id="tab-table" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold bg-[#eae0c7] text-[#4a3c2a] hover:bg-[#e0d2b0] transition cursor-pointer">
+        歷年集章表 (2023–2032)
+      </button>
+      <button onclick="switchTab('guide')" id="tab-guide" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold bg-[#eae0c7] text-[#4a3c2a] hover:bg-[#e0d2b0] transition cursor-pointer">
+        前言與使用說明
+      </button>
+      <button onclick="switchTab('benefits')" id="tab-benefits" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold bg-[#eae0c7] text-[#4a3c2a] hover:bg-[#e0d2b0] transition cursor-pointer">
+        讀經的好處
+      </button>
+    </nav>
+
+    <!-- 分頁 1：護照封面與封底基本資料 -->
+    <section id="panel-cover" class="tab-panel">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        <!-- 金黃色護照封面 -->
+        <div class="passport-cover rounded-2xl p-8 md:p-10 flex flex-col items-center justify-between text-center min-h-[420px] border border-[#c99e2d]">
+          <div>
+            <h2 class="font-serif-tc font-black text-2xl md:text-3xl tracking-widest text-[#1f1a14]">
+              先天道院全民讀經會考護照
+            </h2>
+            <p class="mt-2 font-serif-tc font-bold text-base md:text-lg text-[#3a2f1d] tracking-wider">
+              起迄時間：2023–2032
+            </p>
+          </div>
+
+          <!-- 道徽 (使用 mix-blend-mode: multiply 自動去白底) -->
+          <div class="my-6 flex items-center justify-center">
+            <img
+              src="./logo.jpg"
+              alt="道徽"
+              class="w-40 h-40 md:w-44 md:h-44 object-contain emblem-blend"
+              onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='flex';"
+            />
+            <div id="logoFallback" style="display:none;" class="w-36 h-36 rounded-full border-[10px] border-[#1f8a4c] items-center justify-center">
+              <div class="w-24 h-24 rounded-full border-[10px] border-[#c92a2a] flex items-center justify-center font-serif-tc font-bold text-[#1d4ed8] text-sm">
+                道徽
+              </div>
+            </div>
+          </div>
+
+          <div class="text-sm md:text-base font-serif-tc font-bold text-[#2b2216] space-y-1">
+            <p>財團法人基礎道德文教基金會</p>
+            <p>財團法人台北市忠恕道德文教基金會</p>
+            <p>基礎忠恕先天道院</p>
+          </div>
+        </div>
+
+        <!-- 封底基本資料與統計卡 -->
+        <div class="bg-[#fffdf8] rounded-2xl p-8 border border-[#dfd3b6] shadow-sm flex flex-col justify-between">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[#efe4c8] text-[#5c4827] mb-4">
+              考生護照基本資料
+            </span>
+            <div class="space-y-4 text-base">
+              <div class="flex items-center justify-between border-b border-dashed border-[#d8cbb0] pb-2.5">
+                <span class="text-[#786851] font-medium">考生姓名</span>
+                <span id="cardName" class="font-serif-tc font-black text-2xl text-[#2c241b]">尚未查詢</span>
+              </div>
+              <div class="flex items-center justify-between border-b border-dashed border-[#d8cbb0] pb-2.5">
+                <span class="text-[#786851] font-medium">區域／所屬讀經班</span>
+                <span id="cardArea" class="font-bold text-[#3d3121]">—</span>
+              </div>
+              <div class="flex items-center justify-between border-b border-dashed border-[#d8cbb0] pb-2.5">
+                <span class="text-[#786851] font-medium">性別</span>
+                <span id="cardGender" class="font-bold text-[#3d3121]">—</span>
+              </div>
+            </div>
+
+            <!-- 累積進度 -->
+            <div class="mt-8 bg-[#f7f2e6] rounded-xl p-5 border border-[#e3d7bd]">
+              <div class="flex items-end justify-between mb-2">
+                <span class="text-sm font-bold text-[#5c4827]">護照 1–40 科累積紀錄</span>
+                <span class="font-serif-tc font-black text-2xl text-[#c92a2a]">
+                  <span id="cardTotal">0</span> <span class="text-sm text-[#786851] font-sans font-normal">筆</span>
+                </span>
+              </div>
+              <div class="w-full h-3 bg-[#e2d6bc] rounded-full overflow-hidden">
+                <div id="progressBar" class="h-full bg-[#c92a2a] transition-all duration-500" style="width: 0%;"></div>
+              </div>
+              <p class="text-xs text-[#786851] mt-2">
+                提示：輸入上方考生姓名後按「查詢護照」，系統將自動跨年度抓取 Google 試算表紀錄並蓋上電子方章。
+              </p>
+            </div>
+          </div>
+
+          <button onclick="switchTab('table')" class="mt-6 w-full py-3 rounded-xl bg-[#2c241b] hover:bg-[#3f3428] text-[#f3d266] font-bold text-sm transition cursor-pointer">
+            查看歷年 40 科集章表 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分頁 2：歷年集章表 (2023-2032) -->
+    <section id="panel-table" class="tab-panel hidden">
+      <div class="bg-[#fffdf8] rounded-2xl border border-[#dfd3b6] shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-[#efe4c8] border-b border-[#dfd3b6] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 class="font-serif-tc font-black text-xl text-[#2c241b]">讀經會考紀錄表</h3>
+            <p class="text-xs text-[#695941] mt-0.5">點擊紅章可查看考試年度、科目與結果；底色偏橘為「辦事員專用科目」(36–40科)。</p>
+          </div>
+          <!-- 切換五年區間 -->
+          <div class="flex gap-1.5 bg-[#e0d2b0] p-1 rounded-lg self-start">
+            <button onclick="setYearRange(0)" id="yrBtn0" class="px-3 py-1 rounded-md text-xs font-bold bg-[#2c241b] text-[#f3d266] cursor-pointer">
+              2023–2027 (112–116)
+            </button>
+            <button onclick="setYearRange(1)" id="yrBtn1" class="px-3 py-1 rounded-md text-xs font-bold text-[#3a2f1d] cursor-pointer">
+              2028–2032 (117–121)
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse min-w-[680px]">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分頁 3：前言與使用說明 -->
+    <section id="panel-guide" class="tab-panel hidden">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-[#fffdf8] rounded-2xl p-6 md:p-8 border border-[#dfd3b6] shadow-sm">
+          <h3 class="font-serif-tc font-black text-2xl text-[#2c241b] border-b-2 border-[#d9ae38] pb-2 mb-4">前言</h3>
+          <div class="space-y-4 text-sm md:text-base leading-relaxed text-[#3d3121]">
+            <p>為提升心性，傳揚儒家文化精神，恢復固有道德，鼓舞讀經教育，並植根彌勒家園之道場，凝聚道氣與信念，特舉辦此讀經會考。</p>
+            <p>道場教化之工作，需深入道統文化之精髓，由四書五經入手，調和身心靈。尊德性而道問學，致廣大而盡精微，極高明而道中庸重建世道人心，在於重建家道、家教、胎教與靈性教育，找回天理良心，受天命接引，行普渡三曹之大事。</p>
+            <ul class="list-disc pl-5 space-y-2">
+              <li>為落實人人讀經，並深入經藏，應用於修辦與生活上，以提升心性，每一年將舉辦讀經會考。</li>
+              <li>每年一部經典作為人人研讀之經典，自大學、中庸、論語、孟子等依序推動。</li>
+              <li>每位道親於年初自行訂出背誦之經典，從年初即開始進行逐章背誦。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="bg-[#fffdf8] rounded-2xl p-6 md:p-8 border border-[#dfd3b6] shadow-sm">
+          <h3 class="font-serif-tc font-black text-2xl text-[#2c241b] border-b-2 border-[#d9ae38] pb-2 mb-4">如何使用此本護照</h3>
+          <ol class="list-decimal pl-5 space-y-2.5 text-sm md:text-base leading-relaxed text-[#3d3121]">
+            <li>每人每年需考基本五科，且自我要求，每年設定新增一科以上。</li>
+            <li>讀經會考前，請依本護照上有列之科目，自行設定目標，先行準備。</li>
+            <li>讀經會考當天，務必攜帶本護照（電子版可隨時由手機查詢）。</li>
+            <li>依自己報考之科目，依序背給主考官聽，若較長之經典，主考官將從經典前、中、後各抽考一段內容，停頓可給予提示，提示一次扣一分，每一科最多提醒 5 次，95 分為及格即可核章。</li>
+            <li>每一科目過關者（95 分以上），主考官在評鑑單註明分數及過關否，亦在護照該科目欄位上簽章。</li>
+            <li>評鑑單交給評鑑組，讀經護照則還給考生保管。</li>
+            <li>最後五科（36–40 科）是辦事員專用之科目，請所有辦事員亦均能背誦。</li>
+            <li>此本護照需使用十年，請妥善保管。</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分頁 4：讀經的好處 -->
+    <section id="panel-benefits" class="tab-panel hidden">
+      <div class="bg-[#fffdf8] rounded-2xl p-6 md:p-8 border border-[#dfd3b6] shadow-sm space-y-6">
+        <h3 class="font-serif-tc font-black text-2xl text-[#2c241b] border-b-2 border-[#d9ae38] pb-2">讀經的好處</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm md:text-base leading-relaxed text-[#3d3121]">
+          <div class="p-4 rounded-xl bg-[#f9f4e8] border border-[#e7dcc3]">
+            <h4 class="font-serif-tc font-bold text-lg text-[#9c2a2a] mb-1.5">● 讀經切換腦波</h4>
+            <p>在讀誦經典的過程中，完全鬆懈、有趣，使腦從 β 波轉換至 α 波，讀經背經的小孩一而再，再而三地有機會舒解身心壓力，能在 α 波的腦與潛意識互動過程中，加強了創造力、靈感、注意力、判斷力及記憶力。</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[#f9f4e8] border border-[#e7dcc3]">
+            <h4 class="font-serif-tc font-bold text-lg text-[#9c2a2a] mb-1.5">● 左右腦開發</h4>
+            <p>眼睛看經典文字為透過視覺作用刺激右腦，唸唱的律動也啟動了右腦，仔細整理辨字以便記憶便是左腦的工作，整個讀經過程恰恰動用了左右腦功能，使左右腦運作得以同步，根據研究，左右腦能有同步效用時，學習能力可增加二至五倍。</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[#f9f4e8] border border-[#e7dcc3]">
+            <h4 class="font-serif-tc font-bold text-lg text-[#9c2a2a] mb-1.5">● 滲入潛意識</h4>
+            <p>重複唸唱，不刻意理解，所讀唱的內容不只存入大腦，更會烙印在潛意識中，潛意識無需經意志的運作，就能直接地、默默地、自然地影響人的思維和行為，兒童讀經，選擇古聖賢的智慧精華是正確的，因讀經者多少會受經典的潛移默化。</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[#f9f4e8] border border-[#e7dcc3]">
+            <h4 class="font-serif-tc font-bold text-lg text-[#9c2a2a] mb-1.5">● 提高閱讀能力</h4>
+            <p>由於古代經典的文體形式注重協調，有嚴格的文字聲韻特徵，讀起來琅琅上口，在讀經的過程中，兒童可以貯存語料，形成語感，增強識字和閱讀能力，提高全民閱讀文言文的能力，對語言程度的提升可以收到事半功倍之效。</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[#f9f4e8] border border-[#e7dcc3] md:col-span-2">
+            <h4 class="font-serif-tc font-bold text-lg text-[#9c2a2a] mb-1.5">● 提升專注力</h4>
+            <p>大量靜態學習方式，幫助孩子大腦重新建立對訊息的處理模式，於是上課、念書時就可以穩定下來，專注力自然提升，孩子將會建立「在教室就要安靜讀書」的習慣。古文經典的詞句並非孩子馬上就能記憶，於是必須自我要求才能夠記得起來，因此自制能力獲得訓練，同時增進記憶能力，熟讀經文後甚至激發孩子的創意。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 點擊印章詳細視窗 -->
+  <div id="stampModal" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
+    <div class="bg-[#fffdf8] rounded-2xl max-w-sm w-full p-6 border-2 border-[#d9ae38] shadow-xl">
+      <div class="flex items-start justify-between mb-4">
+        <h4 id="modalTitle" class="font-serif-tc font-black text-xl text-[#2c241b]"></h4>
+        <button onclick="closeModal()" class="text-[#786851] hover:text-[#2c241b] text-xl leading-none cursor-pointer">×</button>
+      </div>
+      <div id="modalBody" class="space-y-2 text-sm text-[#3d3121]"></div>
+      <button onclick="closeModal()" class="mt-5 w-full py-2 rounded-lg bg-[#2c241b] text-[#f3d266] text-sm font-bold cursor-pointer">關閉</button>
+    </div>
+  </div>
+
+  <script>
+    // ✅ 已串接您的 Google Apps Script Web App API
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxlEwyovYFXWxVJrZtLpKWiDSxmNIcgSWdLvdFW54Hbg4JP3ckWhuRKtbfJXFKAOSny8Q/exec';
+
+    // 紙本護照 1~40 科 + 試算表加考 41~43 科
+    const SUBJECTS = [
+      { no: 1, name: '道之宗旨／一貫道宗旨' },
+      { no: 2, name: '禮運大同篇' },
+      { no: 3, name: '心經' },
+      { no: 4, name: '太上清靜經' },
+      { no: 5, name: '彌勒救苦真經' },
+      { no: 6, name: '弟子規' },
+      { no: 7, name: '百孝經' },
+      { no: 8, name: '三字經' },
+      { no: 9, name: '朱子治家格言' },
+      { no: 10, name: '千字文' },
+      { no: 11, name: '孝經(上)' },
+      { no: 12, name: '孝經(下)' },
+      { no: 13, name: '唐詩(五言)' },
+      { no: 14, name: '唐詩(七言)' },
+      { no: 15, name: '大學' },
+      { no: 16, name: '中庸(上)' },
+      { no: 17, name: '中庸(下)' },
+      { no: 18, name: '論語(上)' },
+      { no: 19, name: '論語(中)' },
+      { no: 20, name: '論語(下)' },
+      { no: 21, name: '孟子(上)' },
+      { no: 22, name: '孟子(中)' },
+      { no: 23, name: '孟子(下)' },
+      { no: 24, name: '道德經(上)' },
+      { no: 25, name: '道德經(中)' },
+      { no: 26, name: '道德經(下)' },
+      { no: 27, name: '六祖壇經(上)' },
+      { no: 28, name: '六祖壇經(中)' },
+      { no: 29, name: '六祖壇經(下)' },
+      { no: 30, name: '金剛經(上)' },
+      { no: 31, name: '金剛經(下)' },
+      { no: 32, name: '求道與引保愿文' },
+      { no: 33, name: '每日燒香禮' },
+      { no: 34, name: '求道表文' },
+      { no: 35, name: '請壇經' },
+      { no: 36, name: '辦事人員精神守則', type: 'officer' },
+      { no: 37, name: '十五條佛規', type: 'officer' },
+      { no: 38, name: '正氣歌', type: 'officer' },
+      { no: 39, name: '諸葛亮戒子書', type: 'officer' },
+      { no: 40, name: '太上感應篇', type: 'officer' },
+      { no: 41, name: '百家姓', type: 'extra' },
+      { no: 42, name: '二十四孝', type: 'extra' },
+      { no: 43, name: '常禮舉要', type: 'extra' }
+    ];
+
+    const YEAR_RANGES = [
+      [2023, 2024, 2025, 2026, 2027],
+      [2028, 2029, 2030, 2031, 2032]
+    ];
+
+    let currentYearRange = 0;
+    let currentRecords = [];
+
+    // 切換分頁
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`panel-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-bold bg-[#eae0c7] text-[#4a3c2a] hover:bg-[#e0d2b0] transition cursor-pointer';
+      });
+      document.getElementById(`tab-${tab}`).className = 'tab-btn px-4 py-2 rounded-lg text-sm font-bold bg-[#2c241b] text-[#f3d266] transition cursor-pointer';
+    }
+
+    function setYearRange(idx) {
+      currentYearRange = idx;
+      document.getElementById('yrBtn0').className = idx === 0
+        ? 'px-3 py-1 rounded-md text-xs font-bold bg-[#2c241b] text-[#f3d266] cursor-pointer'
+        : 'px-3 py-1 rounded-md text-xs font-bold text-[#3a2f1d] cursor-pointer';
+      document.getElementById('yrBtn1').className = idx === 1
+        ? 'px-3 py-1 rounded-md text-xs font-bold bg-[#2c241b] text-[#f3d266] cursor-pointer'
+        : 'px-3 py-1 rounded-md text-xs font-bold text-[#3a2f1d] cursor-pointer';
+      renderTable();
+    }
+
+    function showStatus(msg, type = 'info') {
+      const box = document.getElementById('statusBox');
+      box.classList.remove('hidden', 'bg-red-50', 'text-red-800', 'border-red-200', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-amber-50', 'text-amber-800', 'border-amber-200');
+      box.classList.add('border');
+      if (type === 'error') box.classList.add('bg-red-50', 'text-red-800', 'border-red-200');
+      else if (type === 'success') box.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+      else box.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+      box.textContent = msg;
+    }
+
+    // 渲染集章表
+    function renderTable() {
+      const years = YEAR_RANGES[currentYearRange];
+      const thead = document.getElementById('tableHead');
+      const tbody = document.getElementById('tableBody');
+
+      thead.innerHTML = `
+        <tr class="bg-[#efe4c8] border-b-2 border-[#cbb993]">
+          <th class="sticky-col-header px-3 py-2.5 text-left font-serif-tc font-bold text-[#2c241b] border-r border-[#d5c5a1] w-52">
+            科目 \\ 年度
+          </th>
+          ${years.map(y => `
+            <th class="px-2 py-2.5 text-center font-serif-tc font-bold text-[#2c241b] border-r border-[#d5c5a1] last:border-r-0">
+              ${y}<div class="text-[10px] font-sans font-normal text-[#695941]">民國 ${y - 1911} 年</div>
+            </th>
+          `).join('')}
+        </tr>
+      `;
+
+      // 建立查詢索引: "passportNo-adYear" -> record
+      const recordMap = {};
+      currentRecords.forEach(r => {
+        recordMap[`${r.passportNo}-${r.adYear}`] = r;
+      });
+
+      tbody.innerHTML = SUBJECTS.map(subj => {
+        const rowClass = subj.type === 'officer' ? 'officer-row' : (subj.type === 'extra' ? 'extra-row' : 'bg-[#fffdf8]');
+        const badge = subj.type === 'officer'
+          ? '<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-[#f3d8b8] text-[#7c4308]">辦事員</span>'
+          : (subj.type === 'extra' ? '<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-[#d9ead8] text-[#285e2a]">加考</span>' : '');
+
+        return `
+          <tr class="${rowClass} border-b border-[#e5dac2] hover:bg-[#f6eedb]/70 transition">
+            <td class="sticky-col px-3 py-2 border-r border-[#d5c5a1] font-medium text-[#2c241b]">
+              <span class="inline-block w-6 text-xs text-[#786851] font-bold">${subj.no}</span>
+              ${subj.name}${badge}
+            </td>
+            ${years.map(y => {
+              const rec = recordMap[`${subj.no}-${y}`];
+              if (!rec) {
+                return `<td class="px-2 py-2 text-center border-r border-[#e5dac2] last:border-r-0 text-[#d5c8ad]">·</td>`;
+              }
+              const isPending = String(rec.result).includes('待核章') || String(rec.result).includes('報考');
+              const stampHtml = isPending
+                ? `<span class="seal-pending">待核章</span>`
+                : `<span class="seal-stamp">${rec.examiner || '合格'}</span>`;
+              const safeRec = encodeURIComponent(JSON.stringify(rec));
+              return `
+                <td class="px-2 py-2 text-center border-r border-[#e5dac2] last:border-r-0 cursor-pointer" onclick="openStampModal('${safeRec}')">
+                  ${stampHtml}
+                </td>
+              `;
+            }).join('')}
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openStampModal(encoded) {
+      const rec = JSON.parse(decodeURIComponent(encoded));
+      document.getElementById('modalTitle').textContent = `${rec.passportNo}. ${rec.subject}`;
+      document.getElementById('modalBody').innerHTML = `
+        <p><span class="text-[#786851]">會考年度：</span><strong>${rec.adYear} 年（民國 ${rec.rocYear} 年）</strong></p>
+        <p><span class="text-[#786851]">區域／組別：</span><strong>${rec.area || '—'}</strong></p>
+        <p><span class="text-[#786851]">考試結果：</span><strong class="text-[#c92a2a]">${rec.result}</strong></p>
+        <p><span class="text-[#786851]">核章／主考：</span><strong>${rec.examiner || '評鑑組'}</strong></p>
+        <p><span class="text-[#786851]">科目分類：</span>${rec.note || '一般科目'}</p>
+      `;
+      document.getElementById('stampModal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('stampModal').classList.add('hidden');
+    }
+
+    // 查詢 API
+    document.getElementById('searchForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('nameInput').value.trim();
+      if (!name) return;
+
+      const btn = document.getElementById('searchBtn');
+      btn.disabled = true;
+      btn.textContent = '查詢中…';
+      showStatus(`正在查詢「${name}」的歷年讀經護照紀錄…`, 'info');
+
+      try {
+        const res = await fetch(`${API_URL}?name=${encodeURIComponent(name)}`);
+        const data = await res.json();
+
+        if (!data.ok) {
+          showStatus(data.message || '查詢失敗，請稍後再試。', 'error');
+          return;
+        }
+
+        currentRecords = data.records || [];
+        document.getElementById('cardName').textContent = data.name;
+        document.getElementById('cardArea').textContent = data.area || '查無紀錄';
+        document.getElementById('cardGender').textContent = data.gender || '—';
+        document.getElementById('cardTotal').textContent = data.count;
+
+        const pct = Math.min(100, Math.round((data.count / 40) * 100));
+        document.getElementById('progressBar').style.width = `${pct}%`;
+
+        renderTable();
+
+        if (data.count === 0) {
+          showStatus(`查無「${name}」的會考紀錄，請確認姓名是否與報名表完全一致。`, 'info');
+        } else {
+          showStatus(`查詢成功！共找到「${name}」的 ${data.count} 筆歷年紀錄，請切換至「歷年集章表」查看。`, 'success');
+        }
+      } catch (err) {
+        console.error(err);
+        showStatus('連線至 Google 試算表時發生錯誤，請確認 Web App 已設為「所有人皆可存取」。', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '查詢護照';
+      }
+    });
+
+    // 初始渲染空白表格
+    renderTable();
+  </script>
+</body>
+</html>
