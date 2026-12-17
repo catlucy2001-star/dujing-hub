@@ -93,6 +93,32 @@
       border-color: var(--accent);
       font-weight: 600;
     }
+    /* 電子讀經護照入口按鈕 */
+    .passport-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid #C99E2D;
+      background: linear-gradient(145deg, #F3D266 0%, #E6BE4C 100%);
+      color: #2C241B;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .passport-link-btn:hover {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+    }
+    body.high-contrast .passport-link-btn {
+      background: #F3D266;
+      color: #121212;
+      border-color: #F3D266;
+    }
     body.high-contrast button.primary {
       color: #121212;
     }
