@@ -63,7 +63,8 @@
       font-size: 10px;
       background-color: rgba(245, 158, 11, 0.08);
     }
-/* 朗讀標記（柔和灰藍色） */
+
+    /* 朗讀標記（柔和灰藍色） */
     .seal-reading {
       display: inline-flex;
       align-items: center;
@@ -485,10 +486,26 @@
               if (!rec) {
                 return `<td class="px-2 py-2 text-center border-r border-[#e5dac2] last:border-r-0 text-[#d5c8ad]">·</td>`;
               }
-              const isPending = String(rec.result).includes('待核章') || String(rec.result).includes('報考');
-              const stampHtml = isPending
-                ? `<span class="seal-pending">待核章</span>`
-                : `<span class="seal-stamp">${rec.examiner || '合格'}</span>`;
+
+              const resText = String(rec.result || '').trim();
+              const isPending = resText.includes('待核章') || resText.includes('報考');
+              const isReading = resText.includes('朗讀');
+              const isRetry = resText.includes('明年') || resText.includes('加油') || resText.includes('未過');
+
+              let stampHtml = '';
+              if (isPending) {
+                stampHtml = `<span class="seal-pending">待核章</span>`;
+              } else if (isReading) {
+                // 只要結果有「朗讀」，就顯示灰藍色「朗讀」標籤（點開仍可看到主考官）
+                stampHtml = `<span class="seal-reading">朗讀</span>`;
+              } else if (isRetry) {
+                // 單純「明年加油」或未過關，不蓋紅章
+                stampHtml = `<span class="seal-retry">明年加油</span>`;
+              } else {
+                // 過關：蓋紅色方章（顯示主考官姓名，與其他區一致）
+                stampHtml = `<span class="seal-stamp">${rec.examiner || '合格'}</span>`;
+              }
+
               const safeRec = encodeURIComponent(JSON.stringify(rec));
               return `
                 <td class="px-2 py-2 text-center border-r border-[#e5dac2] last:border-r-0 cursor-pointer" onclick="openStampModal('${safeRec}')">
@@ -503,11 +520,16 @@
 
     function openStampModal(encoded) {
       const rec = JSON.parse(decodeURIComponent(encoded));
+      const resText = String(rec.result || '').trim();
+      const isRetry = resText.includes('明年') || resText.includes('加油') || resText.includes('未過');
+      const isReading = resText.includes('朗讀');
+      const resultColorClass = isRetry ? 'text-[#786851]' : (isReading ? 'text-[#2c5a78]' : 'text-[#c92a2a]');
+
       document.getElementById('modalTitle').textContent = `${rec.passportNo}. ${rec.subject}`;
       document.getElementById('modalBody').innerHTML = `
         <p><span class="text-[#786851]">會考年度：</span><strong>${rec.adYear} 年（民國 ${rec.rocYear} 年）</strong></p>
         <p><span class="text-[#786851]">區域／組別：</span><strong>${rec.area || '—'}</strong></p>
-        <p><span class="text-[#786851]">考試結果：</span><strong class="text-[#c92a2a]">${rec.result}</strong></p>
+        <p><span class="text-[#786851]">考試結果：</span><strong class="${resultColorClass}">${rec.result}</strong></p>
         <p><span class="text-[#786851]">核章／主考：</span><strong>${rec.examiner || '評鑑組'}</strong></p>
         <p><span class="text-[#786851]">科目分類：</span>${rec.note || '一般科目'}</p>
       `;
