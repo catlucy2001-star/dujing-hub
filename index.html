@@ -119,6 +119,32 @@
       color: #121212;
       border-color: #F3D266;
     }
+    /* 2027/9/28 會考報名按鈕 */
+    .register-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid #A61E1E;
+      background: linear-gradient(145deg, #D94141 0%, #B82424 100%);
+      color: #FFFFFF;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .register-link-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+    body.high-contrast .register-link-btn {
+      background: #FF6B6B;
+      color: #121212;
+      border-color: #FF6B6B;
+    }
     body.high-contrast button.primary {
       color: #121212;
     }
@@ -367,10 +393,13 @@
     }
   </style>
 </head>
-<div class="bar">
+<body>
+  <div class="wrap">
+    <div class="bar">
       <h1>經典閱讀</h1>
       <div class="controls">
         <a href="./passport.html" class="passport-link-btn">📖 電子讀經護照</a>
+        <a href="./register-2027.html" class="register-link-btn">📝 2027/9/28 報名</a>
         <button id="fontDown" type="button">A-</button>
         <button id="fontUp" type="button">A+</button>
         <button id="contrastBtn" type="button">高對比</button>
@@ -735,10 +764,10 @@
 
     function escapeHtml(str) {
       return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
     }
 
     function highlightKeyword(text, kw) {
