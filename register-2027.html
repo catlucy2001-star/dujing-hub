@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027/9/28 全民讀經會考報名 — 先天道院</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans TC', sans-serif; background-color: #f6f2e9; color: #2c241b; }
+    .font-serif-tc { font-family: 'Noto Serif TC', serif; }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+
+  <header class="bg-[#2c241b] text-[#f8f1dc] sticky top-0 z-40 shadow-md">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="./index.html" class="text-xs px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 transition whitespace-nowrap">← 返回首頁</a>
+        <h1 class="font-serif-tc font-bold text-lg md:text-xl text-[#f3d266]">2027/9/28 讀經會考報名</h1>
+      </div>
+      <a href="./passport.html" class="text-xs px-3 py-1.5 rounded bg-[#d9ae38] text-[#2c241b] font-bold hover:bg-[#e6be4c] transition whitespace-nowrap">查詢電子護照</a>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 mt-6">
+    <div id="statusBox" class="hidden mb-4 px-4 py-3 rounded-xl text-sm font-medium border"></div>
+
+    <div class="bg-[#fffdf8] rounded-2xl p-6 md:p-8 border border-[#dfd3b6] shadow-sm">
+      <div class="border-b-2 border-[#d9ae38] pb-3 mb-6">
+        <h2 class="font-serif-tc font-black text-2xl text-[#2c241b]">116年（2027）全民讀經會考報名表</h2>
+        <p class="text-xs md:text-sm text-[#695941] mt-1">
+          老考生只要輸入姓名按「帶入舊資料」，系統將自動帶出區域與歷年過關紀錄，不必重新填寫！
+        </p>
+      </div>
+
+      <form id="regForm" class="space-y-6">
+        <!-- 基本資料 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="md:col-span-2">
+            <label class="block text-sm font-bold text-[#4a3c2a] mb-1">考生姓名 *</label>
+            <div class="flex gap-2">
+              <input id="nameInput" type="text" required placeholder="請輸入真實姓名"
+                class="flex-1 px-3 py-2 rounded-lg border border-[#cbb993] bg-white focus:outline-none focus:ring-2 focus:ring-[#d9ae38]" />
+              <button type="button" id="lookupBtn" onclick="lookupHistory()"
+                class="px-4 py-2 rounded-lg bg-[#efe4c8] hover:bg-[#e0d2b0] text-[#3a2f1d] font-bold text-sm transition whitespace-nowrap cursor-pointer">
+                帶入舊資料
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-[#4a3c2a] mb-1">所屬區域 *</label>
+            <select id="areaInput" required
+              class="w-full px-3 py-2 rounded-lg border border-[#cbb993] bg-white focus:outline-none focus:ring-2 focus:ring-[#d9ae38]">
+              <option value="">請選擇區域</option>
+              <option value="板橋區">板橋區</option>
+              <option value="三重區">三重區</option>
+              <option value="新莊區">新莊區</option>
+              <option value="中和區">中和區</option>
+              <option value="永和區">永和區</option>
+              <option value="土城區">土城區</option>
+              <option value="樹林區">樹林區</option>
+              <option value="其他區域">其他區域</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-[#4a3c2a] mb-1">組別／讀經班</label>
+            <input id="groupInput" type="text" placeholder="例：第3組、成人組、兒童組"
+              class="w-full px-3 py-2 rounded-lg border border-[#cbb993] bg-white focus:outline-none focus:ring-2 focus:ring-[#d9ae38]" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-[#4a3c2a] mb-1">性別 *</label>
+            <select id="genderInput" required
+              class="w-full px-3 py-2 rounded-lg border border-[#cbb993] bg-white focus:outline-none focus:ring-2 focus:ring-[#d9ae38]">
+              <option value="">請選擇</option>
+              <option value="乾">乾（男）</option>
+              <option value="坤">坤（女）</option>
+              <option value="童">童（男童）</option>
+              <option value="女">女（女童）</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-[#4a3c2a] mb-1">年齡（虛歲／實歲皆可）*</label>
+            <input id="ageInput" type="number" min="1" max="120" required placeholder="例：8 或 65"
+              class="w-full px-3 py-2 rounded-lg border border-[#cbb993] bg-white focus:outline-none focus:ring-2 focus:ring-[#d9ae38]" />
+          </div>
+        </div>
+
+        <!-- 報考科目勾選 -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-sm font-bold text-[#4a3c2a]">勾選報考科目（已選 <span id="selectedCount" class="text-[#c92a2a]">0</span> 科）</label>
+            <span class="text-xs text-[#786851]">✅ 標記代表歷年已過關</span>
+          </div>
+          <div id="subjectList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-[420px] overflow-y-auto p-3 rounded-xl bg-[#f7f2e6] border border-[#e3d7bd]"></div>
+        </div>
+
+        <button id="submitBtn" type="submit"
+          class="w-full py-3 rounded-xl bg-[#2c241b] hover:bg-[#3f3428] text-[#f3d266] font-bold text-base transition cursor-pointer">
+          送出 2027/9/28 報名表
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxlEwyovYFXWxVJrZtLpKWiDSxmNIcgSWdLvdFW54Hbg4JP3ckWhuRKtbfJXFKAOSny8Q/exec';
+
+    const SUBJECTS = [
+      { no: 1, name: '道之宗旨／一貫道宗旨' }, { no: 2, name: '禮運大同篇' }, { no: 3, name: '心經' },
+      { no: 4, name: '太上清靜經' }, { no: 5, name: '彌勒救苦真經' }, { no: 6, name: '弟子規' },
+      { no: 7, name: '百孝經' }, { no: 8, name: '三字經' }, { no: 9, name: '朱子治家格言' },
+      { no: 10, name: '千字文' }, { no: 11, name: '孝經(上)' }, { no: 12, name: '孝經(下)' },
+      { no: 13, name: '唐詩(五言)' }, { no: 14, name: '唐詩(七言)' }, { no: 15, name: '大學' },
+      { no: 16, name: '中庸(上)' }, { no: 17, name: '中庸(下)' }, { no: 18, name: '論語(上)' },
+      { no: 19, name: '論語(中)' }, { no: 20, name: '論語(下)' }, { no: 21, name: '孟子(上)' },
+      { no: 22, name: '孟子(中)' }, { no: 23, name: '孟子(下)' }, { no: 24, name: '道德經(上)' },
+      { no: 25, name: '道德經(中)' }, { no: 26, name: '道德經(下)' }, { no: 27, name: '六祖壇經(上)' },
+      { no: 28, name: '六祖壇經(中)' }, { no: 29, name: '六祖壇經(下)' }, { no: 30, name: '金剛經(上)' },
+      { no: 31, name: '金剛經(下)' }, { no: 32, name: '求道與引保愿文' }, { no: 33, name: '每日燒香禮' },
+      { no: 34, name: '求道表文' }, { no: 35, name: '請壇經' }, { no: 36, name: '辦事人員精神守則' },
+      { no: 37, name: '十五條佛規' }, { no: 38, name: '正氣歌' }, { no: 39, name: '諸葛亮戒子書' },
+      { no: 40, name: '太上感應篇' }, { no: 41, name: '百家姓' }, { no: 42, name: '二十四孝' },
+      { no: 43, name: '常禮舉要' }
+    ];
+
+    let passedSet = new Set();
+
+    function showStatus(msg, type = 'info') {
+      const box = document.getElementById('statusBox');
+      box.className = 'mb-4 px-4 py-3 rounded-xl text-sm font-medium border';
+      if (type === 'error') box.classList.add('bg-red-50', 'text-red-800', 'border-red-200');
+      else if (type === 'success') box.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+      else box.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+      box.textContent = msg;
+    }
+
+    function renderSubjects() {
+      const list = document.getElementById('subjectList');
+      list.innerHTML = SUBJECTS.map(s => {
+        const isPassed = passedSet.has(s.no);
+        return `
+          <label class="flex items-center gap-2 p-2 rounded-lg bg-white border ${isPassed ? 'border-emerald-300 bg-emerald-50/40' : 'border-[#e0d2b0]'} cursor-pointer hover:border-[#d9ae38] text-sm">
+            <input type="checkbox" name="subject" value="${s.no}" onchange="updateCount()" class="w-4 h-4 accent-[#c92a2a]" />
+            <span class="flex-1">${s.no}. ${s.name}</span>
+            ${isPassed ? '<span class="text-xs text-emerald-700 font-bold">✅ 已過關</span>' : ''}
+          </label>
+        `;
+      }).join('');
+      updateCount();
+    }
+
+    function updateCount() {
+      const count = document.querySelectorAll('input[name="subject"]:checked').length;
+      document.getElementById('selectedCount').textContent = count;
+    }
+
+    // 自動帶入歷年基本資料與過關科目
+    async function lookupHistory() {
+      const name = document.getElementById('nameInput').value.trim();
+      if (!name) {
+        showStatus('請先輸入姓名再按「帶入舊資料」', 'error');
+        return;
+      }
+      const btn = document.getElementById('lookupBtn');
+      btn.disabled = true;
+      btn.textContent = '查詢中…';
+
+      try {
+        const res = await fetch(`${API_URL}?name=${encodeURIComponent(name)}`);
+        const data = await res.json();
+        passedSet.clear();
+
+        if (data.ok && data.count > 0) {
+          const areaParts = String(data.area || '').split('/').map(s => s.trim());
+          if (areaParts[0]) {
+            const areaSelect = document.getElementById('areaInput');
+            const match = Array.from(areaSelect.options).find(o => areaParts[0].includes(o.value.replace('區','')));
+            if (match) areaSelect.value = match.value;
+          }
+          if (areaParts[1]) document.getElementById('groupInput').value = areaParts[1];
+          if (data.gender) document.getElementById('genderInput').value = data.gender;
+
+          (data.records || []).forEach(r => {
+            const resText = String(r.result || '');
+            if (resText.includes('過關') || (!resText.includes('朗讀') && !resText.includes('明年') && !resText.includes('待核章') && !resText.includes('報考'))) {
+              passedSet.add(Number(r.passportNo));
+            }
+          });
+
+          renderSubjects();
+          showStatus(`已帶入「${name}」的舊資料，共標記 ${passedSet.size} 科歷年已過關！`, 'success');
+        } else {
+          renderSubjects();
+          showStatus(`查無「${name}」的舊紀錄，歡迎新考生直接填寫下方資料報名！`, 'info');
+        }
+      } catch (err) {
+        showStatus('查詢舊資料時發生連線錯誤，仍可直接填寫報名。', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '帶入舊資料';
+      }
+    }
+
+    // 送出報名表
+    document.getElementById('regForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const subjects = Array.from(document.querySelectorAll('input[name="subject"]:checked')).map(el => el.value);
+      if (subjects.length === 0) {
+        showStatus('請至少勾選一科要報考的經典！', 'error');
+        return;
+      }
+
+      const payload = {
+        name: document.getElementById('nameInput').value.trim(),
+        area: document.getElementById('areaInput').value,
+        group: document.getElementById('groupInput').value.trim(),
+        gender: document.getElementById('genderInput').value,
+        age: document.getElementById('ageInput').value.trim(),
+        subjects
+      };
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '送出報名中…';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showStatus(data.message, 'success');
+          document.getElementById('regForm').reset();
+          passedSet.clear();
+          renderSubjects();
+        } else {
+          showStatus(data.message || '報名失敗，請稍後再試。', 'error');
+        }
+      } catch (err) {
+        showStatus('連線失敗，請確認 Apps Script 已重新部署為新版本。', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '送出 2027/9/28 報名表';
+      }
+    });
+
+    renderSubjects();
+  </script>
+</body>
+</html>
