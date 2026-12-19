@@ -183,7 +183,14 @@
             const areaSelect = document.getElementById('areaInput');
             const match = Array.from(areaSelect.options).find(o => o.value && areaParts[0].includes(o.value.replace('區','')));            if (match) areaSelect.value = match.value;
           }
-          if (areaParts[1]) document.getElementById('groupInput').value = areaParts[1];
+          if (areaParts[1]) {
+  if (/^\d+$/.test(areaParts[1])) {
+    // 如果是純數字（代表是舊表的年齡），就自動填進「年齡」欄
+    document.getElementById('ageInput').value = areaParts[1];
+  } else {
+    document.getElementById('groupInput').value = areaParts[1];
+  }
+}
           if (data.gender) document.getElementById('genderInput').value = data.gender;
 
           (data.records || []).forEach(r => {
