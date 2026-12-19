@@ -181,8 +181,7 @@
           const areaParts = String(data.area || '').split('/').map(s => s.trim());
           if (areaParts[0]) {
             const areaSelect = document.getElementById('areaInput');
-            const match = Array.from(areaSelect.options).find(o => areaParts[0].includes(o.value.replace('區','')));
-            if (match) areaSelect.value = match.value;
+            const match = Array.from(areaSelect.options).find(o => o.value && areaParts[0].includes(o.value.replace('區','')));            if (match) areaSelect.value = match.value;
           }
           if (areaParts[1]) document.getElementById('groupInput').value = areaParts[1];
           if (data.gender) document.getElementById('genderInput').value = data.gender;
